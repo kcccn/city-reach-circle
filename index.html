@@ -1391,13 +1391,20 @@
       const isMob = window.innerWidth <= 720;
       const z = isMob ? zoomMobile : zoomDesktop;
       const center = isMob ? [gcj[0], gcj[1] - (z > 10.5 ? 0.015 : 0.045)] : gcj;
-      map.setZoomAndCenter(z, center, false, 650);
+      map.setZoomAndCenter(z, center, false, 700);
+      // Keep WebGL overlay synced throughout the 700ms Amap camera glide
+      const t0 = performance.now();
+      function syncGlide(now) {
+        glRenderer.draw();
+        if (now - t0 < 820) requestAnimationFrame(syncGlide);
+      }
+      requestAnimationFrame(syncGlide);
     }
 
     const TUT_STEPS = [
       {
         id: "dur15", dot: 0, stage: "第 1 关 · 开多久", target: "#dur-15", hand: "tap",
-        zoomEnter: [11.0, 10.3], zoomReward: [11.6, 10.9],
+        zoomEnter: [11.6, 10.9], zoomReward: [12.0, 11.2],
         text: c => `18:00 下班，你在<b>${c.origin}</b>开车回家。<br>先看看<b>开 15 分钟</b>能开到哪？`,
         pass: (s, evt) => evt === "dur-set" && Math.round(s.durMin) === 15,
         reward: c => `开车 15 分钟……连<b>${c.nearestUnreached}</b>都够呛 😅`,
@@ -1405,7 +1412,7 @@
       },
       {
         id: "dur60", dot: 0, stage: "第 1 关 · 开多久", target: "#dur-60", hand: "tap",
-        zoomReward: [10.2, 9.5],
+        zoomReward: [10.4, 9.6],
         text: () => `再给你 1 小时，<b>踩油门试试</b> →`,
         pass: (s, evt) => evt === "dur-set" && Math.round(s.durMin) === 60,
         reward: c => `晚高峰<b>开车 1 小时</b>，能覆盖 <b>${c.area1800} km²</b>`,
@@ -1413,7 +1420,7 @@
       },
       {
         id: "night", dot: 1, stage: "第 2 关 · 几点走", target: "#tlTrack", hand: "drag",
-        zoomReward: [9.2, 8.5],
+        zoomReward: [9.1, 8.4],
         text: () => `换个时间，如果<b>凌晨 3 点开车出发</b>呢？<br><b>${isTouchDevice ? "按住往左滑" : "按住往左拖"}</b> ←`,
         pass: (s, evt) => evt === "time-release" && (s.timeMin / 60.0) < 5.0,
         hint: (s, evt) => (evt === "time-release" && (s.timeMin / 60.0) >= 5.0) ? "往左，凌晨在左边哦 ←" : null,
@@ -1431,7 +1438,15 @@
 
     function setMapLocked(locked) {
       if (!map) return;
-      map.setStatus({ dragEnable: !locked, zoomEnable: !locked, doubleClickZoom: !locked, scrollWheel: !locked, touchZoom: !locked });
+      // Keep zoomEnable: true so programmatic setZoomAndCenter camera choreography always works;
+      // disable all user gestures (drag, wheel, dblclick, pinch) while locked.
+      map.setStatus({
+        dragEnable: !locked,
+        scrollWheel: !locked,
+        doubleClickZoom: !locked,
+        touchZoom: !locked,
+        keyboardEnable: !locked
+      });
     }
 
     function roundedRectPath(x, y, w, h, r) {
