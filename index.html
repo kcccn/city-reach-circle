@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>北京 24 小时驾车可达圈 · 交互式等时圈</title>
+  <title>北京 · 一小时能开多远</title>
   <script>
-    // 高德 JS API v2.0（自带官方审图号 + 极夜蓝暗色矢量底图）
     const AMAP_KEY = "8be82ed3301f2a002051a9c97b50006d";
-    const AMAP_SECURITY_CODE = ""; // 可选：仅当未来启用高德搜索/路线服务时填写
+    const AMAP_SECURITY_CODE = "";
     if (AMAP_SECURITY_CODE) {
       window._AMapSecurityConfig = { securityJsCode: AMAP_SECURITY_CODE };
     }
@@ -16,16 +15,18 @@
   <style>
     :root {
       --bg: #060b16;
-      --panel: rgba(10, 17, 32, 0.86);
-      --border: rgba(148, 163, 184, 0.16);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --cyan: #38bdf8;
-      --amber: #f59e0b;
-      --crimson: #f43f5e;
-      --green: #10b981;
+      --glass: rgba(8, 13, 26, 0.72);
+      --glass-strong: rgba(10, 16, 30, 0.90);
+      --text: #f8fafc;
+      --muted: rgba(203, 213, 225, 0.64);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body.is-rush {
+      --accent: #fb7185;
+      --accent-soft: rgba(251, 113, 133, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
       background: var(--bg); color: var(--text);
@@ -35,322 +36,452 @@
     #map { position: absolute; inset: 0; width: 100%; height: 100%; }
     #glOverlay {
       position: absolute; inset: 0; width: 100%; height: 100%;
-      pointer-events: none; z-index: 5;
+      pointer-events: none; z-index: 4;
     }
-    /* Keep Amap logo & GS审图号 clearly visible above footer */
-    .amap-logo, .amap-copyright { bottom: 40px !important; z-index: 8 !important; opacity: 0.78; }
+    .amap-logo, .amap-copyright { bottom: 6px !important; opacity: 0.52 !important; z-index: 6 !important; }
 
-    /* Left control panel */
-    .panel {
-      position: absolute; top: 16px; left: 16px; bottom: 44px;
-      width: 348px; max-width: calc(100vw - 32px);
-      background: var(--panel);
-      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-radius: 16px;
-      display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-      z-index: 10;
+    /* Shared borderless frosted glass */
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(135%);
+      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
     }
-    .panel-header {
-      padding: 16px 18px 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
-    }
-    .title { font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
-    .subtitle { font-size: 12px; color: var(--muted); margin-top: 3px; }
-    .city-select {
-      background: rgba(15, 23, 42, 0.9); color: var(--text);
-      border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 9px;
-      padding: 4px 8px; font-size: 13px; font-weight: 700; cursor: pointer; outline: none;
-    }
-    .city-select:hover { border-color: var(--cyan); }
 
-    .panel-body {
-      flex: 1; overflow-y: auto; padding: 14px 18px 16px;
-      display: flex; flex-direction: column; gap: 16px;
+    /* ================= TOP BAR (Desktop: Left pills + Right hero KPI) ================= */
+    .top-left {
+      position: absolute; top: 20px; left: 22px; z-index: 20;
+      display: flex; align-items: center; gap: 10px;
     }
-    .panel-body::-webkit-scrollbar { width: 5px; }
-    .panel-body::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.22); border-radius: 99px; }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 42px; padding: 0 16px; border-radius: 999px;
+      border: none; color: var(--text); cursor: pointer;
+      font-size: 14px; font-weight: 600; letter-spacing: 0.2px;
+      transition: transform 0.15s, background 0.18s;
+    }
+    .pill-btn:hover { background: rgba(18, 28, 48, 0.86); }
+    .pill-btn:active { transform: scale(0.97); }
+    .pill-btn .sep { color: rgba(148, 163, 184, 0.45); font-weight: 400; }
+    .pill-btn .caret { width: 14px; height: 14px; opacity: 0.65; }
+    .pill-btn.subtle {
+      font-size: 13px; font-weight: 500; color: rgba(241, 245, 249, 0.88);
+      padding: 0 13px;
+    }
 
-    /* Hero stat card */
-    .stat-card {
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.55));
-      border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    /* Duration popover */
+    .dur-popover {
+      position: absolute; top: 52px; left: 0; width: 248px;
+      border-radius: 16px; padding: 14px 16px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.58);
+      display: none; flex-direction: column; gap: 12px; z-index: 30;
     }
-    .stat-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-    .stat-label { font-size: 12px; color: var(--muted); }
-    .stat-value {
-      font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums;
-      letter-spacing: -0.5px; color: #fff; margin-top: 2px;
+    .dur-popover.open { display: flex; }
+    .dur-pop-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .dur-pop-head strong { color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; }
+    .dur-action {
+      width: 100%; height: 34px; border-radius: 10px; border: none;
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: filter 0.15s;
     }
-    .stat-unit { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 4px; }
-    .shrink-pill {
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
-      font-variant-numeric: tabular-nums; white-space: nowrap;
-    }
-    .shrink-pill.bad { background: rgba(244, 63, 94, 0.16); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35); }
-    .shrink-pill.mild { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .shrink-pill.free { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.32); }
+    .dur-action:hover { filter: brightness(1.15); }
 
-    /* Section blocks */
-    .sec-head {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 8px;
+    /* Top-right Hero KPI */
+    .hero-kpi {
+      position: absolute; top: 20px; right: 22px; z-index: 20;
+      padding: 14px 20px; border-radius: 18px;
+      text-align: right; pointer-events: none;
+      transition: opacity 0.35s ease;
     }
-    .sec-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    .sec-val { font-size: 14px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .hero-line1 { font-size: 12.5px; color: var(--muted); letter-spacing: 0.2px; }
+    .hero-line1 .time-tag { color: var(--text); font-weight: 600; }
+    .hero-num-row {
+      display: flex; align-items: baseline; justify-content: flex-end; gap: 5px;
+      margin-top: 2px;
+    }
+    .hero-num {
+      font-size: 34px; font-weight: 800; line-height: 1.08;
+      font-variant-numeric: tabular-nums; letter-spacing: -0.8px; color: #fff;
+    }
+    .hero-unit { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .hero-story {
+      margin-top: 4px; font-size: 13px; font-weight: 600;
+      color: var(--accent); transition: opacity 0.4s;
+    }
+    .hero-story.dim { opacity: 0; }
+    .hero-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-    /* Diurnal mini bar chart */
-    .diurnal-bars {
-      display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px;
-      align-items: end; height: 34px; margin-bottom: 6px; padding: 0 2px;
+    /* ================= BOTTOM TIMELINE BAR ================= */
+    .timeline-dock {
+      position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+      width: min(680px, calc(100vw - 180px));
+      padding: 12px 18px 10px; border-radius: 22px;
+      z-index: 20; display: flex; align-items: center; gap: 14px;
     }
-    .dbar {
-      background: rgba(148, 163, 184, 0.25); border-radius: 2px 2px 0 0;
-      cursor: pointer; transition: background 0.12s; min-height: 4px;
+    .play-btn {
+      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+      border: none; background: var(--accent); color: #060b16;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.14s, filter 0.15s;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
-    .dbar:hover { background: rgba(56, 189, 248, 0.65); }
-    .dbar.active { background: var(--amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.7); }
-    .dbar.active.free { background: var(--cyan); box-shadow: 0 0 8px rgba(56, 189, 248, 0.7); }
-    .dbar.active.peak { background: var(--crimson); box-shadow: 0 0 8px rgba(244, 63, 94, 0.8); }
+    .play-btn:hover { filter: brightness(1.08); }
+    .play-btn:active { transform: scale(0.94); }
+    .play-btn svg { width: 16px; height: 16px; fill: currentColor; }
+
+    .tl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .tl-top {
+      display: flex; align-items: baseline; justify-content: space-between;
+      font-size: 12px; color: var(--muted);
+    }
+    .tl-clock {
+      font-size: 16px; font-weight: 700; color: var(--text);
+      font-variant-numeric: tabular-nums; letter-spacing: 0.2px;
+    }
+    .tl-state {
+      font-size: 12px; font-weight: 600; color: var(--accent); margin-left: 8px;
+    }
+    .tl-ticks { display: flex; gap: 12px; }
+    .tl-tick {
+      background: none; border: none; color: var(--muted);
+      font-size: 11.5px; cursor: pointer; padding: 2px 4px; border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .tl-tick:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+    .tl-tick.active { color: var(--accent); font-weight: 600; }
+
+    /* Area curve + invisible tall touch slider layered cleanly */
+    .tl-track-wrap {
+      position: relative; height: 34px; display: flex; align-items: center;
+      touch-action: none; cursor: pointer;
+    }
+    #areaCurveSvg {
+      position: absolute; inset: 2px 0 6px 0; width: 100%; height: 26px;
+      pointer-events: none; overflow: visible;
+    }
+    .tl-thumb {
+      position: absolute; top: 50%; width: 14px; height: 14px;
+      border-radius: 50%; background: #fff;
+      box-shadow: 0 0 0 3px var(--accent), 0 2px 10px rgba(0, 0, 0, 0.55);
+      transform: translate(-50%, -50%); pointer-events: none;
+    }
+    .tl-cursor-line {
+      position: absolute; top: 2px; bottom: 6px; width: 1.5px;
+      background: var(--accent); opacity: 0.75; pointer-events: none;
+      transform: translateX(-50%);
+    }
+
+    /* Mobile-only share icon inside timeline */
+    .tl-mobile-share { display: none; }
+
+    /* ================= BOTTOM-RIGHT FLOATING ICON BUTTONS ================= */
+    .fab-stack {
+      position: absolute; right: 22px; bottom: 28px; z-index: 20;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .fab-btn {
+      width: 42px; height: 42px; border-radius: 50%; border: none;
+      color: var(--muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: color 0.15s, background 0.15s, transform 0.14s;
+      position: relative;
+    }
+    .fab-btn:hover { color: var(--text); background: rgba(18, 28, 48, 0.88); }
+    .fab-btn:active { transform: scale(0.94); }
+    .fab-btn.active { color: var(--accent); background: rgba(14, 24, 44, 0.88); }
+    .fab-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ================= BOTTOM-LEFT MICRO ATTRIBUTION ================= */
+    .about-link {
+      position: absolute; left: 22px; bottom: 28px; z-index: 20;
+      background: none; border: none; color: rgba(148, 163, 184, 0.62);
+      font-size: 11.5px; cursor: pointer; padding: 6px 10px; border-radius: 999px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .about-link:hover { color: var(--text); background: rgba(8, 13, 26, 0.65); }
+
+    /* ================= ON-MAP MARKERS & STORY TAGS ================= */
+    .origin-pin {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 0 3px var(--accent), 0 0 0 9px var(--accent-soft), 0 0 18px var(--accent);
+      pointer-events: none;
+    }
+    .lm-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(226, 232, 240, 0.36);
+      cursor: pointer; transition: transform 0.14s, background 0.14s;
+    }
+    .lm-dot:hover { transform: scale(2.1); background: #fff; }
+
+    .dest-tag {
+      padding: 5px 9px; border-radius: 10px;
+      background: rgba(8, 13, 26, 0.78);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+      white-space: nowrap; cursor: pointer;
+      transition: opacity 0.25s, transform 0.14s;
+      user-select: none;
+    }
+    .dest-tag:hover { transform: translateY(-2px); background: rgba(15, 23, 42, 0.92); }
+    .dest-tag.outside { opacity: 0.46; }
+    .dest-tag-main {
+      font-size: 12px; font-weight: 600; color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+    .dest-tag-main .dt-val { color: var(--accent); margin-left: 4px; font-weight: 700; }
+    .dest-tag.outside .dest-tag-main .dt-val { color: #94a3b8; }
+    .dest-tag-sub {
+      font-size: 10.5px; color: rgba(148, 163, 184, 0.72);
+      margin-top: 1px; font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= DRAWER & ABOUT MODAL ================= */
+    .scrim {
+      position: fixed; inset: 0; background: rgba(3, 6, 14, 0.56);
+      backdrop-filter: blur(4px); z-index: 50;
+      opacity: 0; pointer-events: none; transition: opacity 0.22s;
+    }
+    .scrim.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed; left: 50%; bottom: 0;
+      width: min(560px, 100vw); max-height: 70vh;
+      background: var(--glass-strong);
+      backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+      border-radius: 24px 24px 0 0;
+      padding: 14px 20px 24px; z-index: 60;
+      transform: translate(-50%, 105%); transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 -16px 60px rgba(0, 0, 0, 0.65);
+    }
+    .drawer.open { transform: translate(-50%, 0); }
+    .drawer-handle {
+      width: 36px; height: 4px; border-radius: 99px;
+      background: rgba(148, 163, 184, 0.35); margin: 0 auto;
+    }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .drawer-title { font-size: 16px; font-weight: 700; }
+    .city-tabs { display: flex; gap: 6px; }
+    .city-tab {
+      padding: 4px 11px; border-radius: 999px; border: none;
+      background: rgba(255,255,255,0.07); color: var(--muted);
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .city-tab.active { background: var(--accent-soft); color: var(--accent); }
+    .drawer-search {
+      width: 100%; height: 38px; padding: 0 14px; border-radius: 12px;
+      border: none; background: rgba(255, 255, 255, 0.07);
+      color: var(--text); font-size: 13.5px; outline: none;
+    }
+    .drawer-search::placeholder { color: rgba(148, 163, 184, 0.55); }
+    .drawer-list { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 6px; }
+    .drawer-group-title { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .drawer-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .drawer-chip {
+      padding: 6px 12px; border-radius: 10px; border: none;
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+      font-size: 13px; cursor: pointer; transition: background 0.14s, color 0.14s;
+    }
+    .drawer-chip:hover { background: rgba(255, 255, 255, 0.13); }
+    .drawer-chip.active { background: var(--accent); color: #060b16; font-weight: 700; }
+
+    /* About modal */
+    .modal {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -46%) scale(0.96);
+      width: min(440px, calc(100vw - 32px)); border-radius: 20px; padding: 22px 24px;
+      background: var(--glass-strong); backdrop-filter: blur(28px);
+      z-index: 65; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+    }
+    .modal.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+    .modal p { font-size: 13px; line-height: 1.7; color: rgba(226, 232, 240, 0.84); margin-bottom: 10px; }
+    .modal .meta-line { font-size: 11.5px; color: var(--muted); margin-top: 12px; }
+    .modal-close {
+      margin-top: 14px; width: 100%; height: 38px; border-radius: 12px;
+      border: none; background: rgba(255, 255, 255, 0.1); color: var(--text);
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
 
     input[type="range"] {
       -webkit-appearance: none; appearance: none;
-      width: 100%; height: 6px; border-radius: 99px;
-      background: rgba(148, 163, 184, 0.22); outline: none; cursor: pointer;
+      width: 100%; height: 5px; border-radius: 99px;
+      background: rgba(148, 163, 184, 0.24); outline: none; cursor: pointer;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none; appearance: none;
       width: 16px; height: 16px; border-radius: 50%;
-      background: #fff; border: 2px solid var(--cyan);
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65); cursor: pointer;
+      background: #fff; box-shadow: 0 0 0 3px var(--accent); cursor: pointer;
     }
-
-    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip {
-      font-size: 11px; padding: 4px 9px; border-radius: 8px;
-      background: rgba(30, 41, 59, 0.75); color: #cbd5e1;
-      border: 1px solid var(--border); cursor: pointer;
-      transition: all 0.15s; user-select: none;
-    }
-    .chip:hover { border-color: rgba(56, 189, 248, 0.5); color: #fff; }
-    .chip.active { background: rgba(56, 189, 248, 0.2); border-color: var(--cyan); color: #fff; font-weight: 600; }
-
-    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
-    .btn {
-      flex: 1; font-size: 12px; font-weight: 600; padding: 7px 10px;
-      border-radius: 9px; border: 1px solid var(--border);
-      background: rgba(30, 41, 59, 0.85); color: var(--text);
-      cursor: pointer; transition: all 0.15s; display: inline-flex;
-      align-items: center; justify-content: center; gap: 5px;
-    }
-    .btn:hover { border-color: rgba(56, 189, 248, 0.55); background: rgba(30, 41, 59, 1); }
-    .btn.playing { background: rgba(244, 63, 94, 0.22); border-color: var(--crimson); color: #fda4af; }
-    .btn.primary { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
-
-    .toggle-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 10px; border-radius: 10px;
-      background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
-      font-size: 12px; cursor: pointer; user-select: none;
-    }
-    .toggle-row input { accent-color: var(--cyan); width: 15px; height: 15px; cursor: pointer; }
-
-    .search-box {
-      width: 100%; padding: 7px 10px; border-radius: 9px;
-      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border);
-      color: var(--text); font-size: 12px; outline: none; margin-bottom: 8px;
-    }
-    .search-box:focus { border-color: var(--cyan); }
-    .group-label { font-size: 11px; color: var(--muted); margin: 8px 0 5px; font-weight: 600; }
-    .origin-grid { display: flex; flex-wrap: wrap; gap: 5px; }
-    .origin-btn {
-      font-size: 12px; padding: 4px 9px; border-radius: 7px;
-      background: rgba(15, 23, 42, 0.75); color: #cbd5e1;
-      border: 1px solid var(--border); cursor: pointer; transition: all 0.12s;
-    }
-    .origin-btn:hover { border-color: rgba(56, 189, 248, 0.5); color: #fff; }
-    .origin-btn.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(14, 165, 233, 0.18));
-      border-color: var(--cyan); color: #fff; font-weight: 700;
-    }
-
-    .lm-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-    .lm-item {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 5px 8px; border-radius: 7px; font-size: 11.5px;
-      background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(148, 163, 184, 0.1);
-      cursor: pointer; transition: border-color 0.12s;
-    }
-    .lm-item:hover { border-color: rgba(56, 189, 248, 0.45); }
-    .lm-time { font-weight: 700; font-variant-numeric: tabular-nums; }
-    .lm-time.ok { color: #38bdf8; }
-    .lm-time.warn { color: #fbbf24; }
-    .lm-time.over { color: #64748b; font-weight: 500; }
-
-    .top-right {
-      position: absolute; top: 16px; right: 16px; z-index: 10;
-      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-    }
-    .hud-pill {
-      background: var(--panel); backdrop-filter: blur(14px);
-      border: 1px solid var(--border); border-radius: 12px;
-      padding: 8px 12px; font-size: 12px; display: flex; align-items: center; gap: 10px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    }
-    .legend-bar {
-      width: 110px; height: 8px; border-radius: 99px;
-      background: linear-gradient(90deg, #fef08a 0%, #38bdf8 45%, #2563eb 80%, #1e3a8a 100%);
-    }
-    .legend-bar.rush {
-      background: linear-gradient(90deg, #fef08a 0%, #fb923c 45%, #f43f5e 82%, #881337 100%);
-    }
-    .share-btn {
-      background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #e0f2fe; padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
-      cursor: pointer; backdrop-filter: blur(12px); transition: all 0.15s;
-    }
-    .share-btn:hover { background: rgba(56, 189, 248, 0.32); }
-
-    .footer-bar {
-      position: absolute; left: 16px; right: 16px; bottom: 10px; z-index: 10;
-      display: flex; align-items: center; justify-content: space-between;
-      font-size: 11px; color: rgba(148, 163, 184, 0.86);
-      pointer-events: none;
-    }
-    .footer-pill {
-      background: rgba(6, 11, 22, 0.82); backdrop-filter: blur(8px);
-      border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 8px;
-      padding: 4px 10px; pointer-events: auto;
-    }
-
-    .origin-pin {
-      width: 16px; height: 16px; border-radius: 50%;
-      background: #fff; border: 3px solid var(--cyan);
-      box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.28), 0 0 18px rgba(56, 189, 248, 0.9);
-      pointer-events: none;
-    }
-    .lm-dot {
-      width: 9px; height: 9px; border-radius: 50%;
-      background: rgba(226, 232, 240, 0.72); border: 1.5px solid #060b16;
-      cursor: pointer; transition: transform 0.12s, background 0.12s;
-    }
-    .lm-dot:hover { transform: scale(1.65); background: #38bdf8; }
 
     .toast {
-      position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-20px);
-      background: rgba(15, 23, 42, 0.95); border: 1px solid var(--cyan);
-      color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px;
-      opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 99;
+      position: fixed; top: 22px; left: 50%; transform: translateX(-50%) translateY(-14px);
+      background: rgba(15, 23, 42, 0.94); color: #fff;
+      padding: 8px 18px; border-radius: 999px; font-size: 13px; font-weight: 500;
+      opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 90;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    /* ================= MOBILE PORTRAIT (Top thin 56px, Bottom thumb 110px) ================= */
     @media (max-width: 720px) {
-      .panel { top: auto; left: 10px; right: 10px; bottom: 38px; width: auto; max-width: none; height: 46vh; }
-      .top-right { top: 10px; right: 10px; }
+      .top-left { top: 12px; left: 12px; gap: 6px; }
+      .pill-btn { height: 38px; padding: 0 12px; font-size: 13px; }
+      .pill-btn.subtle { display: none; }
+      .hero-kpi {
+        top: 12px; right: 12px; padding: 7px 12px; border-radius: 14px;
+      }
+      .hero-line1 { display: none; }
+      .hero-num { font-size: 19px; }
+      .hero-unit { font-size: 11px; }
+      .hero-story { font-size: 11.5px; margin-top: 1px; }
+      .hero-sub { display: none; }
+
+      .timeline-dock {
+        bottom: 12px; left: 12px; right: 12px; transform: none; width: auto;
+        padding: 10px 14px 8px; border-radius: 18px; flex-direction: column; gap: 6px;
+        align-items: stretch;
+      }
+      .tl-row-mobile { display: flex; align-items: center; gap: 10px; }
+      .play-btn { width: 34px; height: 34px; }
+      .tl-top { flex: 1; }
+      .tl-ticks { display: none; }
+      .tl-mobile-share {
+        display: inline-flex; width: 34px; height: 34px; border-radius: 50%;
+        border: none; background: rgba(255,255,255,0.08); color: var(--text);
+        align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+      }
+      .tl-mobile-share svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+      .fab-stack { right: 12px; bottom: 126px; gap: 8px; }
+      .fab-btn { width: 38px; height: 38px; }
+      #btnShareDesktop { display: none; }
+      .about-link { left: 12px; bottom: 126px; font-size: 10.5px; padding: 4px 8px; }
     }
   </style>
 </head>
-<body>
+<body class="is-rush">
   <div id="map"></div>
   <canvas id="glOverlay"></canvas>
 
-  <aside class="panel">
-    <div class="panel-header">
-      <div>
-        <div class="title" id="appTitle">北京 24h 驾车可达圈</div>
-        <div class="subtitle" id="appSubtitle">BPR-v4 拥堵建模 · 30 地标全天呼吸</div>
-      </div>
-      <select class="city-select" id="citySelect" title="切换城市"></select>
-    </div>
+  <!-- 1. Top-left: Origin pill + secondary duration pill -->
+  <div class="top-left">
+    <button class="pill-btn glass" id="btnOrigin">
+      <span id="cityNameText">北京</span>
+      <span class="sep">·</span>
+      <span id="originNameText">中关村</span>
+      <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
 
-    <div class="panel-body">
-      <div class="stat-card">
-        <div class="stat-top">
-          <span class="stat-label" id="statLabel">中关村 · 18:00 出发 · 60 分钟可达</span>
-          <span class="shrink-pill bad" id="shrinkPill">比凌晨缩水 --%</span>
-        </div>
-        <div class="stat-value">
-          <span id="areaVal">--</span><span class="stat-unit">km²</span>
-        </div>
-      </div>
-
-      <div>
-        <div class="sec-head">
-          <span class="sec-title">出发时刻 (典型周三 · 连续插值)</span>
-          <span class="sec-val" id="hourLabel">18:00</span>
-        </div>
-        <div class="diurnal-bars" id="diurnalBars" title="点击柱子切换出发时刻"></div>
-        <input type="range" id="hourSlider" min="0" max="1435" step="5" value="1080" />
-        <div class="chip-row">
-          <span class="chip" data-h="3">03:00 自由流</span>
-          <span class="chip" data-h="8">08:00 早高峰</span>
-          <span class="chip" data-h="12">12:00 午平峰</span>
-          <span class="chip active" data-h="18">18:00 晚高峰</span>
-          <span class="chip" data-h="21">21:00 晚回落</span>
-        </div>
-        <div class="btn-row">
-          <button class="btn primary" id="btnBreath">▶ 24小时丝滑呼吸</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="sec-head">
-          <span class="sec-title">驾车时长 (60fps 实时蔓延)</span>
-          <span class="sec-val" id="durLabel">60 分钟</span>
+    <div style="position:relative">
+      <button class="pill-btn subtle glass" id="btnDurPill">
+        <span id="durPillText">60 分钟</span>
+        <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="dur-popover" id="durPopover">
+        <div class="dur-pop-head">
+          <span>驾车时长</span>
+          <strong id="durPopVal">60 分钟</strong>
         </div>
         <input type="range" id="durSlider" min="5" max="60" step="1" value="60" />
-        <div class="btn-row">
-          <button class="btn" id="btnSpread">▶ 0→60 分钟蔓延</button>
-        </div>
-      </div>
-
-      <label class="toggle-row">
-        <span>叠加 03:00 凌晨自由流轮廓对比</span>
-        <input type="checkbox" id="chkCompare" checked />
-      </label>
-
-      <div>
-        <div class="sec-head">
-          <span class="sec-title">选择出发地标</span>
-          <span class="sec-val" id="originNameLabel">中关村</span>
-        </div>
-        <input type="text" class="search-box" id="searchOrigin" placeholder="搜索地标（如：国贸、回龙观、T3）..." />
-        <div id="originGroups"></div>
-      </div>
-
-      <div>
-        <div class="sec-head">
-          <span class="sec-title">当前出发去往主要地标</span>
-          <span class="sec-val" style="font-size:11px;color:var(--muted)">点击切换起点</span>
-        </div>
-        <div class="lm-list" id="lmList"></div>
+        <button class="dur-action" id="btnReplaySpread">看它怎么长出来</button>
       </div>
     </div>
-  </aside>
-
-  <div class="top-right">
-    <div class="hud-pill">
-      <span style="color:var(--muted)">0m</span>
-      <div class="legend-bar rush" id="legendBar"></div>
-      <span id="legendMax" style="font-weight:700">60m</span>
-    </div>
-    <button class="share-btn" id="btnShare">🔗 复制当前场景链接</button>
   </div>
 
-  <div class="footer-bar">
-    <div class="footer-pill" id="footerCitation">
-      基于 OSM 路网与交通报告 BPR 模型估算，非实时路况（实测 MAPE 12.5%）· 底图：高德地图 · © OpenStreetMap contributors
+  <!-- 2. Top-right: Hero KPI -->
+  <div class="hero-kpi glass" id="heroKpi">
+    <div class="hero-line1"><span class="time-tag" id="heroTimeTag">18:00 晚高峰</span> · <span id="heroDurTag">1 小时</span>能到</div>
+    <div class="hero-num-row">
+      <span class="hero-num" id="areaVal">--</span>
+      <span class="hero-unit">km²</span>
     </div>
-    <div class="footer-pill" id="fpsInfo">高德极夜蓝 + WebGL 纠偏渲染</div>
+    <div class="hero-story" id="heroStory">堵车吃掉了 --% 的地盘</div>
+    <div class="hero-sub" id="heroSub"></div>
   </div>
 
-  <div class="toast" id="toast">已复制分享链接</div>
+  <!-- 3. Bottom-center: Floating 24h timeline with embedded area curve -->
+  <div class="timeline-dock glass">
+    <div class="tl-row-mobile" style="display:flex;align-items:center;gap:12px;width:100%">
+      <button class="play-btn" id="btnBreath" title="播放/暂停 24 小时呼吸">
+        <svg id="playIcon" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>
+      </button>
+      <div class="tl-main">
+        <div class="tl-top">
+          <div>
+            <span class="tl-clock" id="clockLabel">18:00</span>
+            <span class="tl-state" id="stateLabel">晚高峰</span>
+          </div>
+          <div class="tl-ticks">
+            <button class="tl-tick" data-h="3">凌晨</button>
+            <button class="tl-tick" data-h="8">早高峰</button>
+            <button class="tl-tick active" data-h="18">晚高峰</button>
+          </div>
+        </div>
+        <div class="tl-track-wrap" id="tlTrack">
+          <svg id="areaCurveSvg" viewBox="0 0 240 26" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(148,163,184,0.45)" />
+                <stop offset="100%" stop-color="rgba(148,163,184,0.04)" />
+              </linearGradient>
+            </defs>
+            <path id="curveArea" fill="url(#curveGrad)" d="" />
+            <path id="curveLine" fill="none" stroke="rgba(226,232,240,0.48)" stroke-width="1.3" d="" />
+          </svg>
+          <div class="tl-cursor-line" id="tlCursorLine" style="left:75%"></div>
+          <div class="tl-thumb" id="tlThumb" style="left:75%"></div>
+        </div>
+      </div>
+      <button class="tl-mobile-share" id="btnShareMobile" title="分享当前画面">
+        <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 4. Bottom-right: Compare 03:00 toggle + Share -->
+  <div class="fab-stack">
+    <button class="fab-btn glass active" id="btnCompare" title="对比凌晨轮廓">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="4"/></svg>
+    </button>
+    <button class="fab-btn glass" id="btnShareDesktop" title="分享当前场景">
+      <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+    </button>
+  </div>
+
+  <!-- 5. Bottom-left: Minimal About link -->
+  <button class="about-link" id="btnAbout">模型估算 · 这是怎么算的？</button>
+
+  <!-- Origin picker drawer -->
+  <div class="scrim" id="scrim"></div>
+  <div class="drawer" id="originDrawer">
+    <div class="drawer-handle"></div>
+    <div class="drawer-head">
+      <span class="drawer-title">切换出发地标</span>
+      <div class="city-tabs" id="cityTabs"></div>
+    </div>
+    <input type="text" class="drawer-search" id="searchOrigin" placeholder="搜索地标（如：国贸、回龙观、首都机场）" />
+    <div class="drawer-list" id="drawerList"></div>
+  </div>
+
+  <!-- About / Methodology modal -->
+  <div class="modal" id="aboutModal">
+    <h3>这是怎么算的？</h3>
+    <p>本页面基于 OpenStreetMap 真实道路拓扑与《中国主要城市交通分析报告》典型工作日分时拥堵曲线，采用经典 BPR 路阻模型离线计算 1 小时驾车到达时间场（非实时路况）。</p>
+    <p id="aboutValidation">以北京为例，模型在 5 对跨城正交走廊、共 140 个典型周三整点实测对比中，综合平均绝对百分比误差（MAPE）为 12.5%。</p>
+    <p>蓝青色虚线轮廓代表凌晨 03:00 自由流时的可达边界，用以直观呈现早晚高峰拥堵对城市可达空间的压缩程度。</p>
+    <div class="meta-line">路网数据：© OpenStreetMap contributors (ODbL) · 底图服务：高德地图</div>
+    <button class="modal-close" id="btnCloseAbout">知道了</button>
+  </div>
+
+  <div class="toast" id="toast">已复制链接</div>
 
   <script>
-    // =========================================================================
-    // 标准 WGS-84 -> GCJ-02 精确坐标转换（用于将内部 WGS84 路网与高德底图亚米级对齐）
-    // =========================================================================
+    // ---- WGS-84 -> GCJ-02 ----
     function outOfChina(lon, lat) {
       return lon < 72.004 || lon > 137.8347 || lat < 0.8293 || lat > 55.8271;
     }
@@ -381,28 +512,34 @@
       dLon = (dLon * 180.0) / ((a / sqrtMagic) * Math.cos(radLat) * Math.PI);
       return [lon + dLon, lat + dLat];
     }
+    function wgsToMercY(lat) { return Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)); }
+    function mercYToWgs(my) { return (2 * Math.atan(Math.exp(my)) - Math.PI / 2) * (180 / Math.PI); }
 
-    // Web Mercator <-> WGS-84 helpers (for subdividing Mercator texture grid accurately)
-    function wgsToMercY(lat) {
-      return Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-    }
-    function mercYToWgs(my) {
-      return (2 * Math.atan(Math.exp(my)) - Math.PI / 2) * (180 / Math.PI);
-    }
+    // Curated 4-5 iconic storytelling destinations for key Beijing origins
+    const STORY_DESTS = {
+      zgc: ["guomao", "wangjing", "xeqi", "hlg", "tongzhou"],
+      guomao: ["zgc", "wangjing", "tongzhou", "yizhuang", "t3"],
+      xidan: ["zgc", "guomao", "tty", "yizhuang", "bjw"],
+      hlg: ["zgc", "wangjing", "guomao", "changping", "xidan"],
+      tty: ["xidan", "guomao", "wangjing", "zgc", "t3"],
+      tongzhou: ["guomao", "wangjing", "yizhuang", "t3", "zgc"]
+    };
 
-    // ---- App State ----
     let citiesIndex = null;
     let citiesById = {};
     let manifest = null;
     let originsById = {};
     let landmarkMarkers = [];
+    let destMarkers = [];
+
     let state = {
       cityId: "bj",
       cityFolder: "beijing",
       originId: "zgc",
-      timeMin: 18 * 60, // 0..1439.99 (连续分钟，支持 60fps 丝滑呼吸)
+      timeMin: 18 * 60,
       durMin: 60,
       compare03: true,
+      refOpacity: 1.0,
       playingBreath: false,
       playingSpread: false
     };
@@ -412,12 +549,9 @@
     let originMarker = null;
     let glRenderer = null;
 
-    // =========================================================================
-    // 16x16 细分网格 WebGL 叠加层（每个网格顶点独立 WGS84->GCJ02 纠偏，全程 60fps）
-    // =========================================================================
+    // ---- WebGL Overlay (v1 crisp highway veins interior + zoom-adaptive smooth/sharp outer edge) ----
     function createWebGLOverlay(canvas) {
       const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true });
-      gl.getExtension("OES_standard_derivatives");
       const SUBDIV = 16;
 
       const vsSource = `
@@ -430,7 +564,6 @@
         }
       `;
       const fsSource = `
-        #extension GL_OES_standard_derivatives : enable
         precision highp float;
         uniform sampler2D u_tex;
         uniform sampler2D u_tex_b;
@@ -441,6 +574,7 @@
         uniform float u_zoom;
         uniform float u_isRush;
         uniform float u_showRef;
+        uniform float u_refOpacity;
         uniform float u_hasMain;
         uniform float u_hasRef;
         varying vec2 v_uv;
@@ -450,23 +584,18 @@
           vec4 c = texture2D(tex, clamp(uv, 0.0, 1.0));
           return c.r * 255.0 * 256.0 + c.g * 255.0;
         }
-
         float decodeTexelSmooth(sampler2D tex, vec2 ij) {
           float s = decodeTexelRaw(tex, ij);
           return (s > 40000.0) ? 3780.0 : s;
         }
-
-        // v1 crisp interior sample (preserves bright highway veins)
         float sampleSecInterior(sampler2D tex, vec2 uv) {
           vec2 p = uv * u_gridSize - 0.5;
           vec2 i0 = floor(p);
           vec2 f = clamp(p - i0, 0.0, 1.0);
-
           float s00 = decodeTexelRaw(tex, i0);
           float s10 = decodeTexelRaw(tex, i0 + vec2(1.0, 0.0));
           float s01 = decodeTexelRaw(tex, i0 + vec2(0.0, 1.0));
           float s11 = decodeTexelRaw(tex, i0 + vec2(1.0, 1.0));
-
           float w00 = (s00 < 40000.0) ? (1.0 - f.x) * (1.0 - f.y) : 0.0;
           float w10 = (s10 < 40000.0) ? f.x * (1.0 - f.y) : 0.0;
           float w01 = (s01 < 40000.0) ? (1.0 - f.x) * f.y : 0.0;
@@ -475,8 +604,6 @@
           if (wsum < 0.35) return 65535.0;
           return (s00 * w00 + s10 * w10 + s01 * w01 + s11 * w11) / wsum;
         }
-
-        // Smooth bilinear + 9-tap LOD for outer boundary (smooth when zoomed out, sharp when zoomed in)
         float sampleSecEdge1(sampler2D tex, vec2 uv) {
           vec2 p = uv * u_gridSize - 0.5;
           vec2 i0 = floor(p);
@@ -487,7 +614,6 @@
           float s11 = decodeTexelSmooth(tex, i0 + vec2(1.0, 1.0));
           return mix(mix(s00, s10, f.x), mix(s01, s11, f.x), f.y);
         }
-
         float sampleSecEdgeLOD(sampler2D tex, vec2 uv, float radiusTexels) {
           if (radiusTexels < 0.05) return sampleSecEdge1(tex, uv);
           vec2 o = vec2(radiusTexels / u_gridSize);
@@ -502,8 +628,6 @@
                      sampleSecEdge1(tex, uv + vec2(-o.x, -o.y)));
           return (c + e + d) / 16.0;
         }
-
-        // v1 original 4-stop palettes
         vec3 paletteFree(float t) {
           vec3 c0 = vec3(0.996, 0.941, 0.541);
           vec3 c1 = vec3(0.220, 0.741, 0.973);
@@ -513,7 +637,6 @@
           if (t < 0.75) return mix(c1, c2, (t - 0.35) / 0.40);
           return mix(c2, c3, (t - 0.75) / 0.25);
         }
-
         vec3 paletteRush(float t) {
           vec3 c0 = vec3(0.996, 0.941, 0.541);
           vec3 c1 = vec3(0.984, 0.573, 0.235);
@@ -523,28 +646,24 @@
           if (t < 0.75) return mix(c1, c2, (t - 0.35) / 0.40);
           return mix(c2, c3, (t - 0.75) / 0.25);
         }
-
         void main() {
           vec4 outColor = vec4(0.0);
-
           float zoomT = clamp((u_zoom - 9.5) / 3.5, 0.0, 1.0);
           float blurMask = mix(1.35, 0.20, zoomT);
           float feather  = mix(55.0, 12.0, zoomT);
           float rimBand  = mix(95.0, 34.0, zoomT);
 
-          // 1. 03:00 free-flow ghost outline (zoom-adaptive smooth edge)
-          if (u_showRef > 0.5 && u_hasRef > 0.5) {
+          if (u_showRef > 0.5 && u_hasRef > 0.5 && u_refOpacity > 0.01) {
             float refSec = sampleSecEdgeLOD(u_tex_ref, v_uv, blurMask * 1.1);
             if (refSec <= u_maxSec + feather * 1.5) {
               float inRef = 1.0 - smoothstep(u_maxSec - feather, u_maxSec + feather, refSec);
               float edgeRef = smoothstep(u_maxSec - rimBand, u_maxSec - feather * 0.2, refSec) * inRef;
               vec3 refCol = vec3(0.22, 0.78, 0.98);
-              float refAlpha = inRef * 0.07 + edgeRef * mix(0.32, 0.60, zoomT);
+              float refAlpha = (inRef * 0.07 + edgeRef * mix(0.32, 0.60, zoomT)) * u_refOpacity;
               outColor = vec4(refCol * refAlpha, refAlpha);
             }
           }
 
-          // 2. Main isochrone: latest zoom-adaptive smooth/sharp outer edge + v1 interior coloring
           if (u_hasMain > 0.5) {
             float secEdge = mix(
               sampleSecEdgeLOD(u_tex, v_uv, blurMask),
@@ -599,52 +718,40 @@
       const texMain = makeTex();
       const texB = makeTex();
       const texRef = makeTex();
-      let uploadedKeyA = "";
-      let uploadedKeyB = "";
-      let uploadedKeyRef = "";
+      let uploadedKeyA = "", uploadedKeyB = "", uploadedKeyRef = "";
 
-      // Build static triangle index buffer for SUBDIV x SUBDIV grid
       const idxArr = [];
       for (let j = 0; j < SUBDIV; j++) {
         for (let i = 0; i < SUBDIV; i++) {
           const a = j * (SUBDIV + 1) + i;
-          const b = a + 1;
-          const c = a + (SUBDIV + 1);
-          const d = c + 1;
-          idxArr.push(a, b, c, b, d, c);
+          idxArr.push(a, a + 1, a + SUBDIV + 1, a + 1, a + SUBDIV + 2, a + SUBDIV + 1);
         }
       }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idxArr), gl.STATIC_DRAW);
 
-      // Cached GCJ-02 mesh points for current bbox
-      let meshGcj = []; // Array of { gcj: [lon, lat], u, v }
+      let meshGcj = [];
       const vertBuf = new Float32Array((SUBDIV + 1) * (SUBDIV + 1) * 4);
-      let gridSize = 384;
-      let hasMain = false;
-      let hasRef = false;
+      let gridSize = 384, hasMain = false, hasRef = false;
 
       function setBbox(bboxWgs, gSize) {
         gridSize = gSize || 384;
         const [minLon, minLat, maxLon, maxLat] = bboxWgs;
-        const myMin = wgsToMercY(minLat);
-        const myMax = wgsToMercY(maxLat);
+        const myMin = wgsToMercY(minLat), myMax = wgsToMercY(maxLat);
         meshGcj = [];
         for (let j = 0; j <= SUBDIV; j++) {
-          const v = j / SUBDIV; // 0 = top (maxLat), 1 = bottom (minLat)
+          const v = j / SUBDIV;
           const lat = mercYToWgs(myMax + v * (myMin - myMax));
           for (let i = 0; i <= SUBDIV; i++) {
             const u = i / SUBDIV;
-            const lon = minLon + u * (maxLon - minLon);
-            meshGcj.push({ gcj: wgsToGcj(lon, lat), u, v });
+            meshGcj.push({ gcj: wgsToGcj(minLon + u * (maxLon - minLon), lat), u, v });
           }
         }
       }
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = canvas.clientWidth;
-        const h = canvas.clientHeight;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
         if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
           canvas.width = Math.round(w * dpr);
           canvas.height = Math.round(h * dpr);
@@ -657,19 +764,14 @@
         resize();
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
-
-        const cw = canvas.clientWidth;
-        const ch = canvas.clientHeight;
+        const cw = canvas.clientWidth, ch = canvas.clientHeight;
         if (cw <= 0 || ch <= 0) return;
 
-        // Project every GCJ-02 grid vertex into screen NDC
         for (let k = 0; k < meshGcj.length; k++) {
           const pt = map.lngLatToContainer(meshGcj[k].gcj);
-          const nx = (pt.x / cw) * 2.0 - 1.0;
-          const ny = 1.0 - (pt.y / ch) * 2.0;
           const base = k * 4;
-          vertBuf[base] = nx;
-          vertBuf[base + 1] = ny;
+          vertBuf[base] = (pt.x / cw) * 2.0 - 1.0;
+          vertBuf[base + 1] = 1.0 - (pt.y / ch) * 2.0;
           vertBuf[base + 2] = meshGcj[k].u;
           vertBuf[base + 3] = meshGcj[k].v;
         }
@@ -677,9 +779,9 @@
         gl.useProgram(program);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
         gl.bufferData(gl.ARRAY_BUFFER, vertBuf, gl.DYNAMIC_DRAW);
+
         const aNdc = gl.getAttribLocation(program, "a_ndc");
         const aUv = gl.getAttribLocation(program, "a_uv");
         gl.enableVertexAttribArray(aNdc);
@@ -687,34 +789,28 @@
         gl.enableVertexAttribArray(aUv);
         gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 16, 8);
 
-        const hFloat = ((state.timeMin % 1440) + 1440) % 1440 / 60.0;
-        const h0 = Math.floor(hFloat) % 24;
-        const h1 = (h0 + 1) % 24;
-        const frac = hFloat - Math.floor(hFloat);
+        const hFloat = (((state.timeMin % 1440) + 1440) % 1440) / 60.0;
+        const h0 = Math.floor(hFloat) % 24, h1 = (h0 + 1) % 24, frac = hFloat - Math.floor(hFloat);
+        const d0 = manifest ? manifest.diurnal_delay[h0] : 1.0;
+        const d1 = manifest ? manifest.diurnal_delay[h1] : 1.0;
+        const delay = d0 + (d1 - d0) * frac;
+        const rushMix = Math.max(0, Math.min(1, (delay - 1.15) / 0.75));
 
         gl.uniform1f(gl.getUniformLocation(program, "u_blend"), frac);
         gl.uniform1f(gl.getUniformLocation(program, "u_maxSec"), state.durMin * 60.0);
         gl.uniform1f(gl.getUniformLocation(program, "u_gridSize"), gridSize);
         gl.uniform1f(gl.getUniformLocation(program, "u_zoom"), map.getZoom());
-        const d0 = manifest ? manifest.diurnal_delay[h0] : 1.0;
-        const d1 = manifest ? manifest.diurnal_delay[h1] : 1.0;
-        const delay = d0 + (d1 - d0) * frac;
-        const rushMix = Math.max(0, Math.min(1, (delay - 1.15) / 0.75));
         gl.uniform1f(gl.getUniformLocation(program, "u_isRush"), rushMix);
-        gl.uniform1f(gl.getUniformLocation(program, "u_showRef"), (state.compare03 && Math.abs(hFloat - 3.0) > 0.05) ? 1.0 : 0.0);
+        gl.uniform1f(gl.getUniformLocation(program, "u_showRef"), (state.compare03 && Math.abs(hFloat - 3.0) > 0.06) ? 1.0 : 0.0);
+        gl.uniform1f(gl.getUniformLocation(program, "u_refOpacity"), state.refOpacity);
         gl.uniform1f(gl.getUniformLocation(program, "u_hasMain"), hasMain ? 1.0 : 0.0);
         gl.uniform1f(gl.getUniformLocation(program, "u_hasRef"), hasRef ? 1.0 : 0.0);
 
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, texMain);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texMain);
         gl.uniform1i(gl.getUniformLocation(program, "u_tex"), 0);
-
-        gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, texRef);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texRef);
         gl.uniform1i(gl.getUniformLocation(program, "u_tex_ref"), 1);
-
-        gl.activeTexture(gl.TEXTURE2);
-        gl.bindTexture(gl.TEXTURE_2D, texB);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texB);
         gl.uniform1i(gl.getUniformLocation(program, "u_tex_b"), 2);
 
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
@@ -750,7 +846,19 @@
       };
     }
 
-    // ---- Image loading with cache ----
+    // ---- Helpers ----
+    function fmtTimeMin(tMin) {
+      const mTotal = ((Math.round(tMin) % 1440) + 1440) % 1440;
+      return `${String(Math.floor(mTotal / 60)).padStart(2, "0")}:${String(mTotal % 60).padStart(2, "0")}`;
+    }
+    function timeStateText(hFloat) {
+      if (hFloat < 6.0 || hFloat >= 22.5) return "深夜畅通";
+      if (hFloat < 7.0) return "清晨渐起";
+      if (hFloat < 10.0) return "早高峰";
+      if (hFloat < 16.0) return "午后平峰";
+      if (hFloat < 19.5) return "晚高峰";
+      return "晚间回落";
+    }
     function loadFieldImage(originId, hour) {
       const hh = String(hour).padStart(2, "0");
       const key = `${state.cityId}/${originId}_${hh}`;
@@ -763,18 +871,9 @@
         img.src = `./data/${state.cityFolder}/fields/${originId}_${hh}.png`;
       });
     }
-
     function preloadOriginAll24(originId) {
       for (let h = 0; h < 24; h++) loadFieldImage(originId, h).catch(() => {});
     }
-
-    function fmtTimeMin(tMin) {
-      const mTotal = ((Math.round(tMin) % 1440) + 1440) % 1440;
-      const hh = String(Math.floor(mTotal / 60)).padStart(2, "0");
-      const mm = String(mTotal % 60).padStart(2, "0");
-      return `${hh}:${mm}`;
-    }
-
     function getAreaAtHour(origin, hour, durMin) {
       const rings = origin.areas_24[hour];
       const xs = [0, 10, 20, 30, 40, 50, 60];
@@ -787,32 +886,97 @@
       }
       return rings[5];
     }
-
     function getAreaKm2(origin, timeMin, durMin) {
       const hFloat = (((timeMin % 1440) + 1440) % 1440) / 60.0;
-      const h0 = Math.floor(hFloat) % 24;
-      const h1 = (h0 + 1) % 24;
-      const f = hFloat - Math.floor(hFloat);
+      const h0 = Math.floor(hFloat) % 24, h1 = (h0 + 1) % 24, f = hFloat - Math.floor(hFloat);
       return getAreaAtHour(origin, h0, durMin) * (1 - f) + getAreaAtHour(origin, h1, durMin) * f;
     }
 
+    // Draw embedded 24h area sparkline inside timeline track
+    function updateAreaCurveSvg() {
+      const orig = originsById[state.originId];
+      if (!orig) return;
+      const vals = orig.areas_24.map(r => r[5]);
+      const maxA = Math.max(...vals, 1);
+      const pts = vals.map((v, h) => {
+        const x = (h / 23) * 240;
+        const y = 24 - (v / maxA) * 21;
+        return [x, y];
+      });
+      const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      const areaD = `${lineD} L240,26 L0,26 Z`;
+      document.getElementById("curveLine").setAttribute("d", lineD);
+      document.getElementById("curveArea").setAttribute("d", areaD);
+    }
+
+    // ---- On-map 4-5 Destination Storytelling Tags ----
+    function pickStoryDests(originId) {
+      if (STORY_DESTS[originId]) return STORY_DESTS[originId].filter(id => originsById[id]);
+      const orig = originsById[originId];
+      return manifest.origins
+        .filter(o => o.id !== originId && orig.to_landmarks[o.id])
+        .sort((a, b) => {
+          const ta = orig.to_landmarks[a.id][3] ?? 99;
+          const tb = orig.to_landmarks[b.id][3] ?? 99;
+          return Math.abs(ta - 28) - Math.abs(tb - 28);
+        })
+        .slice(0, 4)
+        .map(o => o.id);
+    }
+
+    function updateDestTags() {
+      if (!map || !manifest) return;
+      if (destMarkers.length) { map.remove(destMarkers); destMarkers = []; }
+      const orig = originsById[state.originId];
+      if (!orig) return;
+      const h0 = Math.floor((((state.timeMin % 1440) + 1440) % 1440) / 60.0) % 24;
+      const destIds = pickStoryDests(state.originId);
+
+      destIds.forEach(did => {
+        const dest = originsById[did];
+        const tNow = orig.to_landmarks[did] ? orig.to_landmarks[did][h0] : null;
+        const tFree = orig.to_landmarks[did] ? orig.to_landmarks[did][3] : null;
+        const outside = tNow === null || tNow > state.durMin;
+        const valTxt = tNow !== null ? `${Math.round(tNow)}分钟` : ">60分钟";
+        const subTxt = (h0 !== 3 && tFree !== null) ? `凌晨 ${Math.round(tFree)}分钟` : "";
+
+        const el = document.createElement("div");
+        el.className = `dest-tag ${outside ? "outside" : ""}`;
+        el.innerHTML = `<div class="dest-tag-main">${dest.name}<span class="dt-val">${valTxt}</span></div>` +
+                       (subTxt ? `<div class="dest-tag-sub">${subTxt}</div>` : "");
+        el.onclick = (ev) => { ev.stopPropagation(); selectOrigin(did, true); };
+
+        destMarkers.push(new AMap.Marker({
+          position: wgsToGcj(dest.wgs[0], dest.wgs[1]),
+          content: el,
+          offset: new AMap.Pixel(10, -18),
+          zIndex: 150
+        }));
+      });
+      map.add(destMarkers);
+    }
+
     // ---- Sync UI + URL + WebGL ----
+    let lastTagHour = -1;
+    let lastTagOrigin = "";
     async function refreshScene(flyToOrigin = false, skipUrl = false) {
       const orig = originsById[state.originId];
       if (!orig) return;
 
       const hFloat = (((state.timeMin % 1440) + 1440) % 1440) / 60.0;
-      const h0 = Math.floor(hFloat) % 24;
-      const h1 = (h0 + 1) % 24;
-      const frac = hFloat - Math.floor(hFloat);
+      const h0 = Math.floor(hFloat) % 24, h1 = (h0 + 1) % 24, frac = hFloat - Math.floor(hFloat);
       const tStr = fmtTimeMin(state.timeMin);
+      const stateTxt = timeStateText(hFloat);
+
+      const delay = manifest.diurnal_delay[h0] * (1 - frac) + manifest.diurnal_delay[h1] * frac;
+      document.body.classList.toggle("is-rush", delay >= 1.45);
 
       if (!skipUrl) {
         const params = new URLSearchParams();
         params.set("city", state.cityId);
         params.set("from", state.originId);
         params.set("t", tStr.replace(":", ""));
-        params.set("d", String(state.durMin));
+        params.set("d", String(Math.round(state.durMin)));
         if (!state.compare03) params.set("cmp", "0");
         history.replaceState(null, "", `?${params.toString()}`);
       }
@@ -821,33 +985,30 @@
       if (originMarker) originMarker.setPosition(gcjPos);
       if (flyToOrigin && map) map.panTo(gcjPos, 450);
 
-      document.getElementById("hourLabel").textContent = tStr;
-      document.getElementById("durLabel").textContent = `${state.durMin} 分钟`;
-      document.getElementById("legendMax").textContent = `${state.durMin}m`;
-      document.getElementById("originNameLabel").textContent = orig.name;
-      document.getElementById("statLabel").textContent = `${orig.name} · ${tStr} 出发 · ${state.durMin} 分钟可达`;
-      document.getElementById("hourSlider").value = Math.round(state.timeMin);
-      document.getElementById("durSlider").value = state.durMin;
-      document.getElementById("chkCompare").checked = state.compare03;
+      document.getElementById("cityNameText").textContent = manifest.city_name;
+      document.getElementById("originNameText").textContent = orig.name;
+      document.getElementById("clockLabel").textContent = tStr;
+      document.getElementById("stateLabel").textContent = stateTxt;
+      document.getElementById("heroTimeTag").textContent = `${tStr} ${stateTxt}`;
+      document.getElementById("heroDurTag").textContent = state.durMin === 60 ? "1 小时" : `${Math.round(state.durMin)} 分钟`;
+      document.getElementById("durPillText").textContent = `${Math.round(state.durMin)} 分钟`;
+      document.getElementById("durPopVal").textContent = `${Math.round(state.durMin)} 分钟`;
+      document.getElementById("durSlider").value = Math.round(state.durMin);
 
-      const delay = manifest.diurnal_delay[h0] * (1 - frac) + manifest.diurnal_delay[h1] * frac;
-      document.querySelectorAll(".dbar").forEach((el, idx) => {
-        el.className = "dbar";
-        if (idx === h0) {
-          el.classList.add("active");
-          if (delay <= 1.05) el.classList.add("free");
-          else if (delay >= 1.75) el.classList.add("peak");
-        }
+      const pct = (state.timeMin / 1435) * 100;
+      document.getElementById("tlThumb").style.left = `${pct}%`;
+      document.getElementById("tlCursorLine").style.left = `${pct}%`;
+      document.querySelectorAll(".tl-tick").forEach(el => {
+        el.classList.toggle("active", Math.abs(hFloat - Number(el.dataset.h)) < 0.8);
       });
-      document.querySelectorAll(".chip[data-h]").forEach(c => {
-        c.classList.toggle("active", Math.abs(hFloat - Number(c.dataset.h)) < 0.08);
-      });
-      document.querySelectorAll(".origin-btn").forEach(b => {
-        b.classList.toggle("active", b.dataset.id === state.originId);
-      });
-      document.getElementById("legendBar").classList.toggle("rush", delay >= 1.45);
+      document.getElementById("btnCompare").classList.toggle("active", state.compare03);
 
-      updateStatsOnly();
+      updateKpiNumbers();
+      if (h0 !== lastTagHour || state.originId !== lastTagOrigin) {
+        lastTagHour = h0;
+        lastTagOrigin = state.originId;
+        updateDestTags();
+      }
 
       glRenderer.setBbox(orig.bbox_wgs, manifest.grid_size);
       const keyA = `${state.cityId}/${state.originId}_${String(h0).padStart(2, "0")}`;
@@ -862,73 +1023,88 @@
       glRenderer.uploadPair(keyA, imgA, keyB, imgB);
     }
 
-    function updateStatsOnly() {
+    function updateKpiNumbers() {
       const orig = originsById[state.originId];
       if (!orig) return;
       const hFloat = (((state.timeMin % 1440) + 1440) % 1440) / 60.0;
-      const h0 = Math.floor(hFloat) % 24;
       const areaNow = getAreaKm2(orig, state.timeMin, state.durMin);
       const areaFree = getAreaAtHour(orig, 3, state.durMin);
       document.getElementById("areaVal").textContent = Math.round(areaNow).toLocaleString();
 
-      const pill = document.getElementById("shrinkPill");
-      if (Math.abs(hFloat - 3.0) < 0.08 || areaFree <= 1) {
-        pill.textContent = "凌晨自由流基准";
-        pill.className = "shrink-pill free";
+      const storyEl = document.getElementById("heroStory");
+      const subEl = document.getElementById("heroSub");
+      if (Math.abs(hFloat - 3.0) < 0.1 || areaFree <= 1) {
+        storyEl.textContent = "深夜畅通基准";
       } else {
-        const dropPct = Math.max(0, (1 - areaNow / areaFree) * 100);
-        pill.textContent = `比凌晨缩水 -${dropPct.toFixed(1)}%`;
-        pill.className = "shrink-pill " + (dropPct >= 50 ? "bad" : dropPct >= 20 ? "mild" : "free");
-      }
-
-      const lmList = document.getElementById("lmList");
-      const items = manifest.origins
-        .filter(o => o.id !== state.originId)
-        .map(o => {
-          const t = orig.to_landmarks[o.id] ? orig.to_landmarks[o.id][h0] : null;
-          return { id: o.id, name: o.name, t };
-        })
-        .sort((a, b) => (a.t ?? 999) - (b.t ?? 999))
-        .slice(0, 12);
-
-      lmList.innerHTML = items.map(it => {
-        let cls = "over", txt = ">60m";
-        if (it.t !== null) {
-          txt = `${it.t.toFixed(0)}m`;
-          cls = it.t <= state.durMin ? (it.t <= 35 ? "ok" : "warn") : "over";
+        const dropPct = Math.round(Math.max(0, (1 - areaNow / areaFree) * 100));
+        if (dropPct >= 75) {
+          const fracDen = Math.max(2, Math.round(areaFree / Math.max(1, areaNow)));
+          storyEl.textContent = `堵车吃掉了 ${dropPct}% 的地盘 · 只有凌晨的 1/${fracDen}`;
+        } else if (dropPct >= 15) {
+          storyEl.textContent = `堵车吃掉了 ${dropPct}% 的地盘`;
+        } else {
+          storyEl.textContent = "路网基本畅通";
         }
-        return `<div class="lm-item" data-id="${it.id}"><span>${it.name}</span><span class="lm-time ${cls}">${txt}</span></div>`;
-      }).join("");
-
-      lmList.querySelectorAll(".lm-item").forEach(el => {
-        el.onclick = () => selectOrigin(el.dataset.id, true);
-      });
+      }
+      if (state.cityId === "bj") {
+        const rings5 = (areaNow / 667).toFixed(1);
+        subEl.textContent = `约 ${rings5} 个北京五环内面积`;
+      } else {
+        subEl.textContent = "";
+      }
     }
 
-    function selectOrigin(id, fly = true) {
-      if (!originsById[id]) return;
-      state.originId = id;
-      preloadOriginAll24(id);
-      refreshScene(fly);
+    // ---- Origin drawer & modals ----
+    function closeOverlays() {
+      document.getElementById("scrim").classList.remove("open");
+      document.getElementById("originDrawer").classList.remove("open");
+      document.getElementById("aboutModal").classList.remove("open");
+      document.getElementById("durPopover").classList.remove("open");
     }
-
-    function renderOriginGroups(filter = "") {
-      const box = document.getElementById("originGroups");
+    function openDrawer() {
+      closeOverlays();
+      renderDrawerList(document.getElementById("searchOrigin").value);
+      document.getElementById("scrim").classList.add("open");
+      document.getElementById("originDrawer").classList.add("open");
+    }
+    function openAbout() {
+      closeOverlays();
+      document.getElementById("scrim").classList.add("open");
+      document.getElementById("aboutModal").classList.add("open");
+    }
+    function renderDrawerList(filter = "") {
+      const box = document.getElementById("drawerList");
       const groups = ["科技园区", "核心商圈", "通勤居住", "交通枢纽"];
       const kw = filter.trim().toLowerCase();
       box.innerHTML = groups.map(g => {
         const list = manifest.origins.filter(o => o.group === g && (!kw || o.name.toLowerCase().includes(kw) || o.id.includes(kw)));
         if (!list.length) return "";
         return `
-          <div class="group-label">${g}</div>
-          <div class="origin-grid">
-            ${list.map(o => `<button class="origin-btn ${o.id === state.originId ? "active" : ""}" data-id="${o.id}">${o.name}</button>`).join("")}
+          <div>
+            <div class="drawer-group-title">${g}</div>
+            <div class="drawer-chips">
+              ${list.map(o => `<button class="drawer-chip ${o.id === state.originId ? "active" : ""}" data-id="${o.id}">${o.name}</button>`).join("")}
+            </div>
           </div>
         `;
       }).join("");
-      box.querySelectorAll(".origin-btn").forEach(b => {
-        b.onclick = () => selectOrigin(b.dataset.id, true);
+      box.querySelectorAll(".drawer-chip").forEach(b => {
+        b.onclick = () => {
+          closeOverlays();
+          selectOrigin(b.dataset.id, true);
+        };
       });
+    }
+
+    function selectOrigin(id, fly = true) {
+      if (!originsById[id]) return;
+      stopIntro();
+      state.originId = id;
+      state.refOpacity = 1.0;
+      document.getElementById("heroStory").classList.remove("dim");
+      updateAreaCurveSvg();
+      preloadOriginAll24(id);
+      refreshScene(fly);
     }
 
     function rebuildLandmarkMarkers() {
@@ -938,92 +1114,133 @@
       manifest.origins.forEach(o => {
         const el = document.createElement("div");
         el.className = "lm-dot";
-        el.title = `切换起点：${o.name}`;
+        el.title = `切换到 ${o.name}`;
         el.onclick = (ev) => { ev.stopPropagation(); selectOrigin(o.id, true); };
-        const m = new AMap.Marker({
+        landmarkMarkers.push(new AMap.Marker({
           position: wgsToGcj(o.wgs[0], o.wgs[1]),
           content: el,
-          offset: new AMap.Pixel(-4, -4),
-          zIndex: 100
-        });
-        landmarkMarkers.push(m);
+          offset: new AMap.Pixel(-3, -3),
+          zIndex: 90
+        }));
       });
       map.add(landmarkMarkers);
     }
 
+    // ---- Animations (24h breathing + 0->60m intro/spread) ----
     let breathRaf = null;
+    function setPlayIcon(playing) {
+      document.getElementById("playIcon").innerHTML = playing
+        ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
+        : '<polygon points="6,4 20,12 6,20"/>';
+    }
+    function stopBreath() {
+      if (!state.playingBreath) return;
+      cancelAnimationFrame(breathRaf);
+      state.playingBreath = false;
+      setPlayIcon(false);
+      refreshScene(false, false);
+    }
     function toggleBreath() {
-      const btn = document.getElementById("btnBreath");
-      if (state.playingBreath) {
-        cancelAnimationFrame(breathRaf);
-        state.playingBreath = false;
-        btn.classList.remove("playing");
-        btn.textContent = "▶ 24小时丝滑呼吸";
-        refreshScene(false, false);
-        return;
-      }
-      stopSpread();
+      stopIntro();
+      if (state.playingBreath) { stopBreath(); return; }
       preloadOriginAll24(state.originId);
       state.playingBreath = true;
-      btn.classList.add("playing");
-      btn.textContent = "⏸ 暂停呼吸";
+      state.refOpacity = 1.0;
+      setPlayIcon(true);
       let lastTs = performance.now();
       function step(now) {
         if (!state.playingBreath) return;
         const dt = Math.min(0.1, (now - lastTs) / 1000.0);
         lastTs = now;
-        // 24 小时完整循环约 11 秒（60fps 连续分钟推进）
-        state.timeMin = (state.timeMin + dt * 130.0) % 1440.0;
+        state.timeMin = (state.timeMin + dt * 125.0) % 1440.0;
         refreshScene(false, true);
         breathRaf = requestAnimationFrame(step);
       }
       breathRaf = requestAnimationFrame(step);
     }
 
-    let spreadRaf = null;
-    function stopSpread() {
+    let introRaf = null;
+    function stopIntro() {
       if (!state.playingSpread) return;
-      cancelAnimationFrame(spreadRaf);
+      cancelAnimationFrame(introRaf);
       state.playingSpread = false;
-      const btn = document.getElementById("btnSpread");
-      btn.classList.remove("playing");
-      btn.textContent = "▶ 0→60 分钟蔓延";
+      state.refOpacity = 1.0;
+      document.getElementById("heroStory").classList.remove("dim");
     }
-
-    function toggleSpread() {
-      if (state.playingSpread) { stopSpread(); return; }
-      if (state.playingBreath) toggleBreath();
-      const btn = document.getElementById("btnSpread");
+    function playOpeningSpread(fadeInRef = true) {
+      stopBreath();
+      stopIntro();
       state.playingSpread = true;
-      btn.classList.add("playing");
-      btn.textContent = "⏸ 暂停蔓延";
-      let cur = 5.0;
-      let lastTs = performance.now();
+      state.durMin = 5;
+      state.refOpacity = fadeInRef ? 0.0 : 1.0;
+      if (fadeInRef) document.getElementById("heroStory").classList.add("dim");
+
+      const tStart = performance.now();
+      const GROW_MS = 2200;
+      const FADE_MS = 900;
       function step(now) {
         if (!state.playingSpread) return;
-        const dt = (now - lastTs) / 1000.0;
-        lastTs = now;
-        cur += dt * 16.0;
-        if (cur >= 60.0) {
-          state.durMin = 60;
-          document.getElementById("durSlider").value = 60;
-          document.getElementById("durLabel").textContent = "60 分钟";
-          document.getElementById("legendMax").textContent = "60m";
-          updateStatsOnly();
+        const el = now - tStart;
+        if (el < GROW_MS) {
+          const p = el / GROW_MS;
+          const eased = 1 - Math.pow(1 - p, 2.2);
+          state.durMin = 5 + 55 * eased;
+          document.getElementById("heroDurTag").textContent = `${Math.round(state.durMin)} 分钟`;
+          document.getElementById("durPillText").textContent = `${Math.round(state.durMin)} 分钟`;
+          document.getElementById("durPopVal").textContent = `${Math.round(state.durMin)} 分钟`;
+          document.getElementById("durSlider").value = Math.round(state.durMin);
+          updateKpiNumbers();
           glRenderer.draw();
-          stopSpread();
+          introRaf = requestAnimationFrame(step);
           return;
         }
-        state.durMin = Math.round(cur);
-        document.getElementById("durSlider").value = state.durMin;
-        document.getElementById("durLabel").textContent = `${state.durMin} 分钟`;
-        document.getElementById("legendMax").textContent = `${state.durMin}m`;
-        document.getElementById("statLabel").textContent = `${originsById[state.originId].name} · ${fmtTimeMin(state.timeMin)} 出发 · ${state.durMin} 分钟可达`;
-        updateStatsOnly();
+        state.durMin = 60;
+        document.getElementById("heroDurTag").textContent = "1 小时";
+        document.getElementById("durPillText").textContent = "60 分钟";
+        document.getElementById("durPopVal").textContent = "60 分钟";
+        document.getElementById("durSlider").value = 60;
+        if (fadeInRef && el < GROW_MS + FADE_MS) {
+          state.refOpacity = (el - GROW_MS) / FADE_MS;
+          document.getElementById("heroStory").classList.remove("dim");
+          updateKpiNumbers();
+          glRenderer.draw();
+          introRaf = requestAnimationFrame(step);
+          return;
+        }
+        state.refOpacity = 1.0;
+        state.playingSpread = false;
+        document.getElementById("heroStory").classList.remove("dim");
+        updateKpiNumbers();
+        updateDestTags();
         glRenderer.draw();
-        spreadRaf = requestAnimationFrame(step);
       }
-      spreadRaf = requestAnimationFrame(step);
+      introRaf = requestAnimationFrame(step);
+    }
+
+    // ---- Timeline direct pointer scrub (tall touch target!) ----
+    function bindTimelineScrub() {
+      const track = document.getElementById("tlTrack");
+      let dragging = false;
+      function updateFromClientX(cx) {
+        const rect = track.getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+        state.timeMin = Math.round((frac * 1435) / 5) * 5;
+        refreshScene(false, true);
+      }
+      track.addEventListener("pointerdown", e => {
+        stopBreath(); stopIntro();
+        dragging = true;
+        track.setPointerCapture(e.pointerId);
+        updateFromClientX(e.clientX);
+      });
+      track.addEventListener("pointermove", e => {
+        if (dragging) updateFromClientX(e.clientX);
+      });
+      track.addEventListener("pointerup", () => {
+        if (!dragging) return;
+        dragging = false;
+        refreshScene(false, false);
+      });
     }
 
     function showToast(msg) {
@@ -1033,52 +1250,52 @@
       setTimeout(() => t.classList.remove("show"), 1800);
     }
 
+    async function doShare() {
+      const orig = originsById[state.originId];
+      const title = `${manifest.city_name} · ${orig.name} ${fmtTimeMin(state.timeMin)} 一小时能开多远`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, url: location.href });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(location.href);
+        showToast(`已复制「${orig.name} ${fmtTimeMin(state.timeMin)}」链接`);
+      } catch {
+        showToast("请复制浏览器地址栏链接");
+      }
+    }
+
     async function loadCity(cityId, requestedOriginId = null, fly = true) {
       const cInfo = citiesById[cityId] || citiesById[citiesIndex.default_city];
       state.cityId = cInfo.id;
       state.cityFolder = cInfo.folder;
-      document.getElementById("citySelect").value = cInfo.id;
 
       const resp = await fetch(`./data/${cInfo.folder}/manifest.json`);
       manifest = await resp.json();
       originsById = {};
       manifest.origins.forEach(o => { originsById[o.id] = o; });
-
       state.originId = (requestedOriginId && originsById[requestedOriginId])
         ? requestedOriginId
         : (manifest.default_origin || manifest.origins[0].id);
 
-      document.title = `${manifest.city_name} 24 小时驾车可达圈 · 交互式等时圈`;
-      document.getElementById("appTitle").textContent = `${manifest.city_name} 24h 驾车可达圈`;
-      document.getElementById("appSubtitle").textContent = `${manifest.model_version || "BPR-v4"} 拥堵建模 · ${manifest.origins.length} 地标全天呼吸`;
-      const mapeTxt = manifest.validation_mape ? `（实测 MAPE ${manifest.validation_mape}%）` : "";
-      document.getElementById("footerCitation").textContent =
-        `基于 OSM 路网与交通报告 ${manifest.model_version || "BPR"} 模型估算，非实时路况${mapeTxt} · 底图：高德地图 · © OpenStreetMap contributors`;
+      document.title = `${manifest.city_name} · 一小时能开多远`;
+      if (manifest.validation_mape) {
+        document.getElementById("aboutValidation").textContent =
+          `以${manifest.city_name}为例，模型在多条跨城走廊典型工作日整点实测对比中，综合平均绝对百分比误差（MAPE）为 ${manifest.validation_mape}%。`;
+      }
+      document.querySelectorAll(".city-tab").forEach(b => b.classList.toggle("active", b.dataset.cid === cInfo.id));
 
-      const barsEl = document.getElementById("diurnalBars");
-      const maxD = Math.max(...manifest.diurnal_delay);
-      barsEl.innerHTML = manifest.diurnal_delay.map((d, h) => {
-        const pct = Math.max(14, ((d - 0.92) / (maxD - 0.92)) * 100);
-        return `<div class="dbar" style="height:${pct.toFixed(0)}%" title="${String(h).padStart(2,"0")}:00 延时指数 ${d}" data-h="${h}"></div>`;
-      }).join("");
-      barsEl.querySelectorAll(".dbar").forEach(el => {
-        el.onclick = () => {
-          if (state.playingBreath) toggleBreath();
-          state.timeMin = Number(el.dataset.h) * 60;
-          refreshScene(false);
-        };
-      });
-
-      document.getElementById("searchOrigin").value = "";
-      renderOriginGroups();
+      updateAreaCurveSvg();
       rebuildLandmarkMarkers();
+      preloadOriginAll24(state.originId);
 
       if (map && fly) {
         const gcj = wgsToGcj(originsById[state.originId].wgs[0], originsById[state.originId].wgs[1]);
         map.setZoomAndCenter((manifest.zoom || 9.2) + 0.8, gcj, false, 600);
       }
-      preloadOriginAll24(state.originId);
-      if (map) refreshScene(false);
+      if (map) await refreshScene(false);
     }
 
     async function init() {
@@ -1086,24 +1303,23 @@
       citiesIndex = await idxResp.json();
       citiesIndex.cities.forEach(c => { citiesById[c.id] = c; });
 
-      const sel = document.getElementById("citySelect");
-      sel.innerHTML = citiesIndex.cities.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
-      sel.onchange = e => {
-        if (state.playingBreath) toggleBreath();
-        stopSpread();
-        loadCity(e.target.value, null, true);
-      };
+      const tabsEl = document.getElementById("cityTabs");
+      tabsEl.innerHTML = citiesIndex.cities.map(c => `<button class="city-tab" data-cid="${c.id}">${c.name}</button>`).join("");
+      tabsEl.querySelectorAll(".city-tab").forEach(b => {
+        b.onclick = () => {
+          stopBreath(); stopIntro();
+          loadCity(b.dataset.cid, null, true).then(() => renderDrawerList(""));
+        };
+      });
 
       const sp = new URLSearchParams(location.search);
       const reqCity = (sp.get("city") && citiesById[sp.get("city")]) ? sp.get("city") : citiesIndex.default_city;
       const reqFrom = sp.get("from") || null;
+      const hasCustomUrl = sp.has("t") || sp.has("d") || sp.has("from");
       if (sp.get("t")) {
         const rawT = sp.get("t").replace(":", "").padEnd(4, "0");
-        const h = parseInt(rawT.slice(0, 2), 10);
-        const m = parseInt(rawT.slice(2, 4), 10);
-        if (!isNaN(h) && h >= 0 && h <= 23 && !isNaN(m) && m >= 0 && m <= 59) {
-          state.timeMin = h * 60 + m;
-        }
+        const h = parseInt(rawT.slice(0, 2), 10), m = parseInt(rawT.slice(2, 4), 10);
+        if (!isNaN(h) && h >= 0 && h <= 23 && !isNaN(m) && m >= 0 && m <= 59) state.timeMin = h * 60 + m;
       }
       if (sp.get("d")) {
         const d = parseInt(sp.get("d"), 10);
@@ -1114,57 +1330,70 @@
       glRenderer = createWebGLOverlay(document.getElementById("glOverlay"));
       await loadCity(reqCity, reqFrom, false);
 
-      document.getElementById("hourSlider").oninput = e => {
-        if (state.playingBreath) toggleBreath();
-        state.timeMin = Number(e.target.value);
-        refreshScene(false);
+      // Bind UI events
+      bindTimelineScrub();
+      document.getElementById("btnOrigin").onclick = openDrawer;
+      document.getElementById("btnAbout").onclick = openAbout;
+      document.getElementById("btnCloseAbout").onclick = closeOverlays;
+      document.getElementById("scrim").onclick = closeOverlays;
+      document.getElementById("searchOrigin").oninput = e => renderDrawerList(e.target.value);
+
+      document.getElementById("btnDurPill").onclick = e => {
+        e.stopPropagation();
+        document.getElementById("durPopover").classList.toggle("open");
       };
-      document.querySelectorAll(".chip[data-h]").forEach(c => {
-        c.onclick = () => {
-          if (state.playingBreath) toggleBreath();
-          state.timeMin = Number(c.dataset.h) * 60;
+      document.addEventListener("click", e => {
+        const pop = document.getElementById("durPopover");
+        if (pop.classList.contains("open") && !pop.contains(e.target) && e.target.id !== "btnDurPill") {
+          pop.classList.remove("open");
+        }
+      });
+      document.getElementById("durSlider").oninput = e => {
+        stopIntro();
+        state.durMin = Number(e.target.value);
+        document.getElementById("durPillText").textContent = `${state.durMin} 分钟`;
+        document.getElementById("durPopVal").textContent = `${state.durMin} 分钟`;
+        document.getElementById("heroDurTag").textContent = state.durMin === 60 ? "1 小时" : `${state.durMin} 分钟`;
+        updateKpiNumbers();
+        updateDestTags();
+        glRenderer.draw();
+      };
+      document.getElementById("btnReplaySpread").onclick = () => {
+        document.getElementById("durPopover").classList.remove("open");
+        playOpeningSpread(false);
+      };
+
+      document.querySelectorAll(".tl-tick").forEach(el => {
+        el.onclick = () => {
+          stopBreath(); stopIntro();
+          state.timeMin = Number(el.dataset.h) * 60;
           refreshScene(false);
         };
       });
-      document.getElementById("durSlider").oninput = e => {
-        stopSpread();
-        state.durMin = Number(e.target.value);
-        document.getElementById("durLabel").textContent = `${state.durMin} 分钟`;
-        document.getElementById("legendMax").textContent = `${state.durMin}m`;
-        document.getElementById("statLabel").textContent = `${originsById[state.originId].name} · ${fmtTimeMin(state.timeMin)} 出发 · ${state.durMin} 分钟可达`;
-        updateStatsOnly();
-        glRenderer.draw();
-      };
-      document.getElementById("chkCompare").onchange = e => {
-        state.compare03 = e.target.checked;
-        glRenderer.draw();
+      document.getElementById("btnBreath").onclick = toggleBreath;
+      document.getElementById("btnCompare").onclick = () => {
+        state.compare03 = !state.compare03;
+        state.refOpacity = 1.0;
         refreshScene(false);
       };
-      document.getElementById("searchOrigin").oninput = e => renderOriginGroups(e.target.value);
-      document.getElementById("btnBreath").onclick = toggleBreath;
-      document.getElementById("btnSpread").onclick = toggleSpread;
-      document.getElementById("btnShare").onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(location.href);
-          showToast(`已复制「${manifest.city_name} · ${originsById[state.originId].name} ${fmtTimeMin(state.timeMin)}」分享链接`);
-        } catch {
-          showToast("请直接复制浏览器地址栏链接");
-        }
-      };
+      document.getElementById("btnShareDesktop").onclick = doShare;
+      document.getElementById("btnShareMobile").onclick = doShare;
 
+      // Init Amap with slight vertical offset on mobile so circle sits centered above bottom bar
       const startOrig = originsById[state.originId];
       const startGcj = wgsToGcj(startOrig.wgs[0], startOrig.wgs[1]);
+      const isMobile = window.innerWidth <= 720;
+      const initCenter = isMobile ? [startGcj[0], startGcj[1] - 0.045] : startGcj;
 
       map = new AMap.Map("map", {
         viewMode: "2D",
-        zoom: (manifest.zoom || 9.2) + 0.8, // Amap zoom ~ MapLibre zoom + 0.8
+        zoom: (manifest.zoom || 9.2) + (isMobile ? 0.1 : 0.8),
         zooms: [8, 15],
-        center: startGcj,
+        center: initCenter,
         mapStyle: "amap://styles/darkblue",
         animateEnable: true
       });
 
-      // Keep WebGL overlay locked to Amap camera at 60fps
       const syncDraw = () => glRenderer.draw();
       map.on("mapmove", syncDraw);
       map.on("zoomchange", syncDraw);
@@ -1173,24 +1402,27 @@
       map.on("resize", syncDraw);
       window.addEventListener("resize", syncDraw);
 
-      map.on("complete", () => {
+      map.on("complete", async () => {
         rebuildLandmarkMarkers();
         const pinEl = document.createElement("div");
         pinEl.className = "origin-pin";
         originMarker = new AMap.Marker({
           position: startGcj,
           content: pinEl,
-          offset: new AMap.Pixel(-8, -8),
+          offset: new AMap.Pixel(-7, -7),
           zIndex: 200
         });
         map.add(originMarker);
-        refreshScene(false);
+        await refreshScene(false, true);
+        if (!hasCustomUrl) {
+          playOpeningSpread(true);
+        }
       });
     }
 
     init().catch(err => {
       console.error(err);
-      document.getElementById("statLabel").textContent = "加载失败，请确认高德 Key 类型为「Web端(JS API)」且通过 HTTP 服务访问";
+      document.getElementById("heroStory").textContent = "数据加载失败";
     });
   </script>
 </body>
