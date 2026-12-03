@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "default_city": "bj",
+  "cities": [
+    {
+      "id": "bj",
+      "folder": "beijing",
+      "name": "北京",
+      "default_origin": "zgc",
+      "center": [116.3974, 39.9087],
+      "zoom": 9.2,
+      "model_version": "BPR-v4",
+      "report_quarter": "高德中国主要城市交通分析报告",
+      "validation_mape": 12.5,
+      "origins_count": 30,
+      "status": "live"
+    }
+  ]
+}
