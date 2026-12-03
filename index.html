@@ -103,23 +103,40 @@
       z-index: 20; display: flex; flex-direction: column; gap: 10px;
     }
 
-    /* Row 1: Discrete duration pills (left) + quick time jumps / mobile share (right) */
+    /* Row 1: Smooth driving duration slider (left/center) + quick time jumps / mobile share (right) */
     .dock-top-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .dur-group {
-      display: inline-flex; align-items: center; gap: 4px;
-      background: rgba(255, 255, 255, 0.05); padding: 3px; border-radius: 999px;
+    .dur-slider-wrap {
+      flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+      padding: 4px 10px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.045);
     }
-    .dur-chip {
-      height: 26px; padding: 0 11px; border-radius: 999px; border: none;
-      background: transparent; color: var(--muted);
-      font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
-      cursor: pointer; transition: background 0.16s, color 0.16s, transform 0.12s;
+    .dur-label {
+      font-size: 11.5px; color: var(--muted); white-space: nowrap; flex-shrink: 0;
     }
-    .dur-chip:hover { color: var(--text); }
-    .dur-chip.active {
-      background: var(--accent); color: #060b16; font-weight: 700;
+    .dur-label strong {
+      color: var(--accent); font-size: 13px; font-weight: 700;
+      font-variant-numeric: tabular-nums; margin-left: 4px;
+    }
+    .dur-range {
+      -webkit-appearance: none; appearance: none;
+      flex: 1; min-width: 80px; height: 5px; border-radius: 99px;
+      background: rgba(148, 163, 184, 0.25); outline: none; cursor: pointer;
+    }
+    .dur-range::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #f8fafc;
+      box-shadow: 0 0 0 2.5px var(--accent), 0 2px 10px rgba(0, 0, 0, 0.5);
+      cursor: pointer; transition: transform 0.12s;
+    }
+    .dur-range::-webkit-slider-thumb:active { transform: scale(1.15); }
+    .dur-range::-moz-range-thumb {
+      width: 16px; height: 16px; border-radius: 50%; border: none;
+      background: #f8fafc;
+      box-shadow: 0 0 0 2.5px var(--accent), 0 2px 10px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
     }
 
     .tl-ticks { display: flex; align-items: center; gap: 6px; }
@@ -335,12 +352,13 @@
     body.tut-locked .about-link,
     body.tut-locked .dest-tag,
     body.tut-locked .lm-dot,
-    body.tut-locked .dur-chip,
+    body.tut-locked .dur-slider-wrap,
     body.tut-locked .tl-tick,
     body.tut-locked .play-btn,
     body.tut-locked .tl-track-wrap,
     body.tut-locked .tl-mobile-share { pointer-events: none !important; }
-    body.tut-locked .tut-active-target { pointer-events: auto !important; position: relative; z-index: 75 !important; }
+    body.tut-locked .tut-active-target,
+    body.tut-locked .tut-active-target * { pointer-events: auto !important; position: relative; z-index: 75 !important; }
 
     .tut-layer {
       position: fixed; inset: 0; z-index: 70; pointer-events: none;
@@ -374,6 +392,14 @@
     .tut-hand.show { opacity: 0.92; }
     .tut-hand.anim-tap { animation: handTap 2.2s ease-in-out infinite; }
     .tut-hand.anim-drag { animation: handDrag 2.0s ease-in-out infinite; }
+    .tut-hand.anim-drag-right { animation: handDragRight 2.0s ease-in-out infinite; }
+    @keyframes handDragRight {
+      0% { transform: translate(0, 0) scale(1); opacity: 0; }
+      15% { transform: translate(0, 2px) scale(0.92); opacity: 0.95; }
+      70% { transform: translate(84px, 2px) scale(0.92); opacity: 0.95; }
+      90% { transform: translate(84px, 0) scale(1); opacity: 0; }
+      100% { transform: translate(0, 0) scale(1); opacity: 0; }
+    }
     @keyframes handTap {
       0%, 100% { transform: translate(0, 0) scale(1); }
       15% { transform: translate(0, 3px) scale(0.88); }
@@ -549,11 +575,9 @@
   <!-- 3. Bottom dock: Discrete duration pills (row 1) + Continuous 24h clock slider (row 2) -->
   <div class="timeline-dock glass">
     <div class="dock-top-row">
-      <div class="dur-group" id="durGroup">
-        <button class="dur-chip" id="dur-15" data-d="15">15分钟</button>
-        <button class="dur-chip" id="dur-30" data-d="30">30分钟</button>
-        <button class="dur-chip" id="dur-45" data-d="45">45分钟</button>
-        <button class="dur-chip active" id="dur-60" data-d="60">60分钟</button>
+      <div class="dur-slider-wrap" id="durSliderWrap">
+        <span class="dur-label">开多久<strong id="durValLabel">60 分钟</strong></span>
+        <input type="range" class="dur-range" id="durSlider" min="5" max="60" step="1" value="60" />
       </div>
       <div class="tl-ticks">
         <button class="tl-tick" data-h="3">凌晨</button>
@@ -1124,15 +1148,12 @@
       map.add(destMarkers);
     }
 
-    function highlightDurChip(durVal) {
-      // Light up nearest discrete chip (15/30/45/60)
-      let activeD = 60;
-      if (durVal < 22) activeD = 15;
-      else if (durVal < 38) activeD = 30;
-      else if (durVal < 53) activeD = 45;
-      document.querySelectorAll(".dur-chip").forEach(c => {
-        c.classList.toggle("active", Number(c.dataset.d) === activeD);
-      });
+    function syncDurSlider(durVal) {
+      const d = Math.round(durVal);
+      const sl = document.getElementById("durSlider");
+      if (sl) sl.value = d;
+      const lbl = document.getElementById("durValLabel");
+      if (lbl) lbl.textContent = `${d} 分钟`;
     }
 
     let lastTagHour = -1, lastTagOrigin = "";
@@ -1177,7 +1198,7 @@
       thumb.textContent = `${tStr} 出发`;
       document.getElementById("tlHint").style.left = `${pillPct}%`;
 
-      highlightDurChip(state.durMin);
+      syncDurSlider(state.durMin);
       document.querySelectorAll(".tl-tick").forEach(el => {
         el.classList.toggle("active", Math.abs(hFloat - Number(el.dataset.h)) < 0.8);
       });
@@ -1403,18 +1424,20 @@
 
     const TUT_STEPS = [
       {
-        id: "dur15", dot: 0, stage: "第 1 关 · 开多久", target: "#dur-15", hand: "tap",
+        id: "dur15", dot: 0, stage: "第 1 关 · 开多久", target: "#durSliderWrap", hand: "drag",
         zoomEnter: [11.6, 10.9], zoomReward: [12.0, 11.2],
-        text: c => `18:00 下班，你在<b>${c.origin}</b>开车回家。<br>先看看<b>开 15 分钟</b>能开到哪？`,
-        pass: (s, evt) => evt === "dur-set" && Math.round(s.durMin) === 15,
-        reward: c => `开车 15 分钟……连<b>${c.nearestUnreached}</b>都够呛 😅`,
+        text: c => `18:00 下班，你在<b>${c.origin}</b>开车回家。<br>把滑块<b>往左拉到 15 分钟左右</b>，看看能开多远 ←`,
+        pass: (s, evt) => evt === "dur-release" && s.durMin <= 20,
+        hint: (s, evt) => (evt === "dur-release" && s.durMin > 20) ? "再往左拉一点，试试 15 分钟左右 ←" : null,
+        reward: c => `开车 ${Math.round(state.durMin)} 分钟……连<b>${c.nearestUnreached}</b>都够呛 😅`,
         nextLabel: "再试 1 小时 →"
       },
       {
-        id: "dur60", dot: 0, stage: "第 1 关 · 开多久", target: "#dur-60", hand: "tap",
+        id: "dur60", dot: 0, stage: "第 1 关 · 开多久", target: "#durSliderWrap", hand: "drag-right",
         zoomReward: [10.4, 9.6],
-        text: () => `再给你 1 小时，<b>踩油门试试</b> →`,
-        pass: (s, evt) => evt === "dur-set" && Math.round(s.durMin) === 60,
+        text: () => `再把滑块<b>拉满到 60 分钟</b>，踩油门试试 →`,
+        pass: (s, evt) => evt === "dur-release" && s.durMin >= 55,
+        hint: (s, evt) => (evt === "dur-release" && s.durMin < 55) ? "往右拉到底（60 分钟）试试 →" : null,
         reward: c => `晚高峰<b>开车 1 小时</b>，能覆盖 <b>${c.area1800} km²</b>`,
         nextLabel: "换个时间试试 →"
       },
@@ -1491,11 +1514,21 @@
         ring.className = `tut-ring show ${step.strongRing ? "strong" : ""}`;
 
         hand.innerHTML = reducedMotion ? SVG_STATIC_ARROW : (isTouchDevice ? SVG_HAND_TOUCH : SVG_CURSOR_PC);
-        if (step.hand === "drag") {
+        if (step.hand === "drag" && step.target === "#tlTrack") {
           const thumbRect = document.getElementById("tlThumb").getBoundingClientRect();
           hand.style.left = `${thumbRect.left + thumbRect.width * 0.5 - 8}px`;
           hand.style.top = `${thumbRect.top + thumbRect.height * 0.5 + 2}px`;
           hand.className = "tut-hand show anim-drag";
+        } else if (step.hand === "drag") {
+          const slRect = document.getElementById("durSlider").getBoundingClientRect();
+          hand.style.left = `${slRect.right - 14}px`;
+          hand.style.top = `${slRect.top + slRect.height * 0.5 + 2}px`;
+          hand.className = "tut-hand show anim-drag";
+        } else if (step.hand === "drag-right") {
+          const slRect = document.getElementById("durSlider").getBoundingClientRect();
+          hand.style.left = `${slRect.left + slRect.width * 0.22}px`;
+          hand.style.top = `${slRect.top + slRect.height * 0.5 + 2}px`;
+          hand.className = "tut-hand show anim-drag-right";
         } else {
           hand.style.left = `${r.left + r.width * 0.5 - 6}px`;
           hand.style.top = `${r.top + r.height * 0.5 + 4}px`;
@@ -1864,9 +1897,19 @@
         }
       };
 
-      document.querySelectorAll(".dur-chip").forEach(c => {
-        c.onclick = () => animateDurationTo(Number(c.dataset.d));
-      });
+      const durSl = document.getElementById("durSlider");
+      durSl.oninput = e => {
+        state.durMin = Number(e.target.value);
+        document.getElementById("durValLabel").textContent = `${state.durMin} 分钟`;
+        document.getElementById("heroDur").textContent = `${state.durMin} 分钟`;
+        updateKpiNumbers();
+        glRenderer.draw();
+      };
+      durSl.onchange = () => {
+        updateDestTags();
+        refreshScene(false, false);
+        tutNotify("dur-release");
+      };
       document.querySelectorAll(".tl-tick").forEach(el => {
         el.onclick = () => {
           stopBreath(); dismissHint();
