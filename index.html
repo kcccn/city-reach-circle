@@ -15,8 +15,8 @@
   <style>
     :root {
       --bg: #060b16;
-      --glass: rgba(8, 13, 26, 0.72);
-      --glass-strong: rgba(10, 16, 30, 0.90);
+      --glass: rgba(8, 13, 26, 0.74);
+      --glass-strong: rgba(10, 16, 30, 0.92);
       --text: #f8fafc;
       --muted: rgba(203, 213, 225, 0.64);
       --accent: #38bdf8;
@@ -38,9 +38,8 @@
       position: absolute; inset: 0; width: 100%; height: 100%;
       pointer-events: none; z-index: 4;
     }
-    .amap-logo, .amap-copyright { bottom: 6px !important; opacity: 0.52 !important; z-index: 6 !important; }
+    .amap-logo, .amap-copyright { bottom: 6px !important; opacity: 0.5 !important; z-index: 6 !important; }
 
-    /* Shared borderless frosted glass */
     .glass {
       background: var(--glass);
       backdrop-filter: blur(22px) saturate(135%);
@@ -48,56 +47,38 @@
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
     }
 
-    /* ================= TOP BAR (Desktop: Left pills + Right hero KPI) ================= */
+    /* ================= TOP-LEFT ORIGIN PILL ================= */
     .top-left {
       position: absolute; top: 20px; left: 22px; z-index: 20;
-      display: flex; align-items: center; gap: 10px;
     }
     .pill-btn {
       display: inline-flex; align-items: center; gap: 7px;
       height: 42px; padding: 0 16px; border-radius: 999px;
       border: none; color: var(--text); cursor: pointer;
-      font-size: 14px; font-weight: 600; letter-spacing: 0.2px;
+      font-size: 14.5px; font-weight: 600; letter-spacing: 0.2px;
       transition: transform 0.15s, background 0.18s;
     }
-    .pill-btn:hover { background: rgba(18, 28, 48, 0.86); }
+    .pill-btn:hover { background: rgba(18, 28, 48, 0.88); }
     .pill-btn:active { transform: scale(0.97); }
     .pill-btn .sep { color: rgba(148, 163, 184, 0.45); font-weight: 400; }
     .pill-btn .caret { width: 14px; height: 14px; opacity: 0.65; }
-    .pill-btn.subtle {
-      font-size: 13px; font-weight: 500; color: rgba(241, 245, 249, 0.88);
-      padding: 0 13px;
-    }
 
-    /* Duration popover */
-    .dur-popover {
-      position: absolute; top: 52px; left: 0; width: 248px;
-      border-radius: 16px; padding: 14px 16px;
-      background: var(--glass-strong);
-      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.58);
-      display: none; flex-direction: column; gap: 12px; z-index: 30;
-    }
-    .dur-popover.open { display: flex; }
-    .dur-pop-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-    .dur-pop-head strong { color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; }
-    .dur-action {
-      width: 100%; height: 34px; border-radius: 10px; border: none;
-      background: var(--accent-soft); color: var(--accent);
-      font-size: 12.5px; font-weight: 600; cursor: pointer;
-      transition: filter 0.15s;
-    }
-    .dur-action:hover { filter: brightness(1.15); }
-
-    /* Top-right Hero KPI */
+    /* ================= TOP-RIGHT HERO KPI ================= */
     .hero-kpi {
       position: absolute; top: 20px; right: 22px; z-index: 20;
       padding: 14px 20px; border-radius: 18px;
       text-align: right; pointer-events: none;
-      transition: opacity 0.35s ease;
     }
-    .hero-line1 { font-size: 12.5px; color: var(--muted); letter-spacing: 0.2px; }
-    .hero-line1 .time-tag { color: var(--text); font-weight: 600; }
+    .hero-sentence {
+      font-size: 13px; color: var(--muted); letter-spacing: 0.2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-sentence strong {
+      color: var(--text); font-weight: 700;
+    }
+    .hero-sentence .state-badge {
+      color: var(--accent); font-weight: 600; margin-left: 4px;
+    }
     .hero-num-row {
       display: flex; align-items: baseline; justify-content: flex-end; gap: 5px;
       margin-top: 2px;
@@ -109,20 +90,55 @@
     .hero-unit { font-size: 13px; color: var(--muted); font-weight: 500; }
     .hero-story {
       margin-top: 4px; font-size: 13px; font-weight: 600;
-      color: var(--accent); transition: opacity 0.4s;
+      color: var(--accent); transition: opacity 0.35s;
     }
     .hero-story.dim { opacity: 0; }
     .hero-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-    /* ================= BOTTOM TIMELINE BAR ================= */
+    /* ================= BOTTOM DOCK: 2 DISTINCT SHAPES ================= */
     .timeline-dock {
-      position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+      position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
       width: min(680px, calc(100vw - 180px));
-      padding: 12px 18px 10px; border-radius: 22px;
-      z-index: 20; display: flex; align-items: center; gap: 14px;
+      padding: 12px 18px 11px; border-radius: 22px;
+      z-index: 20; display: flex; flex-direction: column; gap: 10px;
+    }
+
+    /* Row 1: Discrete duration pills (left) + quick time jumps / mobile share (right) */
+    .dock-top-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .dur-group {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.05); padding: 3px; border-radius: 999px;
+    }
+    .dur-chip {
+      height: 26px; padding: 0 11px; border-radius: 999px; border: none;
+      background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+      cursor: pointer; transition: background 0.16s, color 0.16s, transform 0.12s;
+    }
+    .dur-chip:hover { color: var(--text); }
+    .dur-chip.active {
+      background: var(--accent); color: #060b16; font-weight: 700;
+    }
+
+    .tl-ticks { display: flex; align-items: center; gap: 6px; }
+    .tl-tick {
+      background: none; border: none; color: var(--muted);
+      font-size: 11.5px; cursor: pointer; padding: 4px 8px; border-radius: 999px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .tl-tick:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+    .tl-tick.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+    .tl-mobile-share { display: none; }
+
+    /* Row 2: Play button + Continuous 24h clock slider with area curve & clock ticks */
+    .dock-bottom-row {
+      display: flex; align-items: center; gap: 14px;
     }
     .play-btn {
-      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+      width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
       border: none; background: var(--accent); color: #060b16;
       display: inline-flex; align-items: center; justify-content: center;
       cursor: pointer; transition: transform 0.14s, filter 0.15s;
@@ -130,56 +146,56 @@
     }
     .play-btn:hover { filter: brightness(1.08); }
     .play-btn:active { transform: scale(0.94); }
-    .play-btn svg { width: 16px; height: 16px; fill: currentColor; }
+    .play-btn svg { width: 15px; height: 15px; fill: currentColor; }
 
-    .tl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-    .tl-top {
-      display: flex; align-items: baseline; justify-content: space-between;
-      font-size: 12px; color: var(--muted);
-    }
-    .tl-clock {
-      font-size: 16px; font-weight: 700; color: var(--text);
-      font-variant-numeric: tabular-nums; letter-spacing: 0.2px;
-    }
-    .tl-state {
-      font-size: 12px; font-weight: 600; color: var(--accent); margin-left: 8px;
-    }
-    .tl-ticks { display: flex; gap: 12px; }
-    .tl-tick {
-      background: none; border: none; color: var(--muted);
-      font-size: 11.5px; cursor: pointer; padding: 2px 4px; border-radius: 6px;
-      transition: color 0.15s, background 0.15s;
-    }
-    .tl-tick:hover { color: var(--text); background: rgba(255,255,255,0.06); }
-    .tl-tick.active { color: var(--accent); font-weight: 600; }
+    .tl-slider-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
-    /* Area curve + invisible tall touch slider layered cleanly */
     .tl-track-wrap {
       position: relative; height: 34px; display: flex; align-items: center;
       touch-action: none; cursor: pointer;
     }
     #areaCurveSvg {
-      position: absolute; inset: 2px 0 6px 0; width: 100%; height: 26px;
+      position: absolute; inset: 4px 0 4px 0; width: 100%; height: 26px;
       pointer-events: none; overflow: visible;
     }
-    .tl-thumb {
-      position: absolute; top: 50%; width: 14px; height: 14px;
-      border-radius: 50%; background: #fff;
-      box-shadow: 0 0 0 3px var(--accent), 0 2px 10px rgba(0, 0, 0, 0.55);
-      transform: translate(-50%, -50%); pointer-events: none;
-    }
     .tl-cursor-line {
-      position: absolute; top: 2px; bottom: 6px; width: 1.5px;
-      background: var(--accent); opacity: 0.75; pointer-events: none;
+      position: absolute; top: 3px; bottom: 3px; width: 1.5px;
+      background: var(--accent); opacity: 0.78; pointer-events: none;
       transform: translateX(-50%);
     }
+    /* Thumb pill explicitly displays clock format "18:00 出发" */
+    .tl-thumb-pill {
+      position: absolute; top: 50%; transform: translate(-50%, -50%);
+      height: 22px; padding: 0 8px; border-radius: 999px;
+      background: #f8fafc; color: #060b16;
+      font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
+      display: inline-flex; align-items: center; white-space: nowrap;
+      box-shadow: 0 0 0 2px var(--accent), 0 4px 14px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
 
-    /* Mobile-only share icon inside timeline */
-    .tl-mobile-share { display: none; }
+    /* One-time whisper hint above thumb */
+    .tl-hint {
+      position: absolute; bottom: 34px; transform: translateX(-50%);
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92); color: #f8fafc;
+      font-size: 11px; font-weight: 500; white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      opacity: 0; pointer-events: none; transition: opacity 0.45s ease;
+    }
+    .tl-hint.show { opacity: 1; }
 
-    /* ================= BOTTOM-RIGHT FLOATING ICON BUTTONS ================= */
+    /* Clock scale below track: 0:00 · 6:00 · 12:00 · 18:00 · 24:00 */
+    .tl-scale {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: rgba(148, 163, 184, 0.56);
+      font-variant-numeric: tabular-nums; margin-top: 2px; padding: 0 1px;
+      user-select: none;
+    }
+
+    /* ================= BOTTOM-RIGHT FLOATING ICONS ================= */
     .fab-stack {
-      position: absolute; right: 22px; bottom: 28px; z-index: 20;
+      position: absolute; right: 22px; bottom: 26px; z-index: 20;
       display: flex; flex-direction: column; gap: 10px;
     }
     .fab-btn {
@@ -187,16 +203,15 @@
       color: var(--muted); cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center;
       transition: color 0.15s, background 0.15s, transform 0.14s;
-      position: relative;
     }
     .fab-btn:hover { color: var(--text); background: rgba(18, 28, 48, 0.88); }
     .fab-btn:active { transform: scale(0.94); }
     .fab-btn.active { color: var(--accent); background: rgba(14, 24, 44, 0.88); }
     .fab-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
-    /* ================= BOTTOM-LEFT MICRO ATTRIBUTION ================= */
+    /* ================= BOTTOM-LEFT ABOUT LINK ================= */
     .about-link {
-      position: absolute; left: 22px; bottom: 28px; z-index: 20;
+      position: absolute; left: 22px; bottom: 26px; z-index: 20;
       background: none; border: none; color: rgba(148, 163, 184, 0.62);
       font-size: 11.5px; cursor: pointer; padding: 6px 10px; border-radius: 999px;
       transition: color 0.15s, background 0.15s;
@@ -212,7 +227,7 @@
     }
     .lm-dot {
       width: 6px; height: 6px; border-radius: 50%;
-      background: rgba(226, 232, 240, 0.36);
+      background: rgba(226, 232, 240, 0.34);
       cursor: pointer; transition: transform 0.14s, background 0.14s;
     }
     .lm-dot:hover { transform: scale(2.1); background: #fff; }
@@ -223,14 +238,12 @@
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
       white-space: nowrap; cursor: pointer;
-      transition: opacity 0.25s, transform 0.14s;
-      user-select: none;
+      transition: opacity 0.25s, transform 0.14s; user-select: none;
     }
     .dest-tag:hover { transform: translateY(-2px); background: rgba(15, 23, 42, 0.92); }
-    .dest-tag.outside { opacity: 0.46; }
+    .dest-tag.outside { opacity: 0.45; }
     .dest-tag-main {
-      font-size: 12px; font-weight: 600; color: #f8fafc;
-      font-variant-numeric: tabular-nums;
+      font-size: 12px; font-weight: 600; color: #f8fafc; font-variant-numeric: tabular-nums;
     }
     .dest-tag-main .dt-val { color: var(--accent); margin-left: 4px; font-weight: 700; }
     .dest-tag.outside .dest-tag-main .dt-val { color: #94a3b8; }
@@ -289,7 +302,6 @@
     .drawer-chip:hover { background: rgba(255, 255, 255, 0.13); }
     .drawer-chip.active { background: var(--accent); color: #060b16; font-weight: 700; }
 
-    /* About modal */
     .modal {
       position: fixed; left: 50%; top: 50%; transform: translate(-50%, -46%) scale(0.96);
       width: min(440px, calc(100vw - 32px)); border-radius: 20px; padding: 22px 24px;
@@ -308,17 +320,6 @@
       font-size: 13.5px; font-weight: 600; cursor: pointer;
     }
 
-    input[type="range"] {
-      -webkit-appearance: none; appearance: none;
-      width: 100%; height: 5px; border-radius: 99px;
-      background: rgba(148, 163, 184, 0.24); outline: none; cursor: pointer;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none; appearance: none;
-      width: 16px; height: 16px; border-radius: 50%;
-      background: #fff; box-shadow: 0 0 0 3px var(--accent); cursor: pointer;
-    }
-
     .toast {
       position: fixed; top: 22px; left: 50%; transform: translateX(-50%) translateY(-14px);
       background: rgba(15, 23, 42, 0.94); color: #fff;
@@ -328,15 +329,12 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ================= MOBILE PORTRAIT (Top thin 56px, Bottom thumb 110px) ================= */
+    /* ================= MOBILE PORTRAIT (~130px bottom 2-row dock) ================= */
     @media (max-width: 720px) {
-      .top-left { top: 12px; left: 12px; gap: 6px; }
-      .pill-btn { height: 38px; padding: 0 12px; font-size: 13px; }
-      .pill-btn.subtle { display: none; }
-      .hero-kpi {
-        top: 12px; right: 12px; padding: 7px 12px; border-radius: 14px;
-      }
-      .hero-line1 { display: none; }
+      .top-left { top: 12px; left: 12px; }
+      .pill-btn { height: 38px; padding: 0 13px; font-size: 13.5px; }
+      .hero-kpi { top: 12px; right: 12px; padding: 7px 12px; border-radius: 14px; }
+      .hero-sentence { display: none; }
       .hero-num { font-size: 19px; }
       .hero-unit { font-size: 11px; }
       .hero-story { font-size: 11.5px; margin-top: 1px; }
@@ -344,23 +342,22 @@
 
       .timeline-dock {
         bottom: 12px; left: 12px; right: 12px; transform: none; width: auto;
-        padding: 10px 14px 8px; border-radius: 18px; flex-direction: column; gap: 6px;
-        align-items: stretch;
+        padding: 10px 14px 9px; border-radius: 18px; gap: 8px;
       }
-      .tl-row-mobile { display: flex; align-items: center; gap: 10px; }
-      .play-btn { width: 34px; height: 34px; }
-      .tl-top { flex: 1; }
+      .dur-chip { height: 26px; padding: 0 9px; font-size: 11.5px; }
       .tl-ticks { display: none; }
       .tl-mobile-share {
-        display: inline-flex; width: 34px; height: 34px; border-radius: 50%;
+        display: inline-flex; width: 30px; height: 30px; border-radius: 50%;
         border: none; background: rgba(255,255,255,0.08); color: var(--text);
         align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
       }
-      .tl-mobile-share svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
-      .fab-stack { right: 12px; bottom: 126px; gap: 8px; }
+      .tl-mobile-share svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+      .play-btn { width: 34px; height: 34px; }
+      .tl-thumb-pill { height: 20px; font-size: 10.5px; padding: 0 7px; }
+      .fab-stack { right: 12px; bottom: 136px; gap: 8px; }
       .fab-btn { width: 38px; height: 38px; }
       #btnShareDesktop { display: none; }
-      .about-link { left: 12px; bottom: 126px; font-size: 10.5px; padding: 4px 8px; }
+      .about-link { left: 12px; bottom: 136px; font-size: 10.5px; padding: 4px 8px; }
     }
   </style>
 </head>
@@ -368,7 +365,7 @@
   <div id="map"></div>
   <canvas id="glOverlay"></canvas>
 
-  <!-- 1. Top-left: Origin pill + secondary duration pill -->
+  <!-- 1. Top-left: Clean single origin pill -->
   <div class="top-left">
     <button class="pill-btn glass" id="btnOrigin">
       <span id="cityNameText">北京</span>
@@ -376,26 +373,14 @@
       <span id="originNameText">中关村</span>
       <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
     </button>
-
-    <div style="position:relative">
-      <button class="pill-btn subtle glass" id="btnDurPill">
-        <span id="durPillText">60 分钟</span>
-        <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
-      </button>
-      <div class="dur-popover" id="durPopover">
-        <div class="dur-pop-head">
-          <span>驾车时长</span>
-          <strong id="durPopVal">60 分钟</strong>
-        </div>
-        <input type="range" id="durSlider" min="5" max="60" step="1" value="60" />
-        <button class="dur-action" id="btnReplaySpread">看它怎么长出来</button>
-      </div>
-    </div>
   </div>
 
-  <!-- 2. Top-right: Hero KPI -->
+  <!-- 2. Top-right: Natural-language Hero KPI -->
   <div class="hero-kpi glass" id="heroKpi">
-    <div class="hero-line1"><span class="time-tag" id="heroTimeTag">18:00 晚高峰</span> · <span id="heroDurTag">1 小时</span>能到</div>
+    <div class="hero-sentence">
+      <strong id="heroClock">18:00</strong> 出发，开 <strong id="heroDur">60 分钟</strong>，能到
+      <span class="state-badge" id="heroState">晚高峰</span>
+    </div>
     <div class="hero-num-row">
       <span class="hero-num" id="areaVal">--</span>
       <span class="hero-unit">km²</span>
@@ -404,24 +389,30 @@
     <div class="hero-sub" id="heroSub"></div>
   </div>
 
-  <!-- 3. Bottom-center: Floating 24h timeline with embedded area curve -->
+  <!-- 3. Bottom dock: Discrete duration pills (row 1) + Continuous 24h clock slider (row 2) -->
   <div class="timeline-dock glass">
-    <div class="tl-row-mobile" style="display:flex;align-items:center;gap:12px;width:100%">
+    <div class="dock-top-row">
+      <div class="dur-group" id="durGroup">
+        <button class="dur-chip" data-d="15">15分钟</button>
+        <button class="dur-chip" data-d="30">30分钟</button>
+        <button class="dur-chip" data-d="45">45分钟</button>
+        <button class="dur-chip active" data-d="60">60分钟</button>
+      </div>
+      <div class="tl-ticks">
+        <button class="tl-tick" data-h="3">凌晨</button>
+        <button class="tl-tick" data-h="8">早高峰</button>
+        <button class="tl-tick active" data-h="18">晚高峰</button>
+      </div>
+      <button class="tl-mobile-share" id="btnShareMobile" title="分享当前画面">
+        <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      </button>
+    </div>
+
+    <div class="dock-bottom-row">
       <button class="play-btn" id="btnBreath" title="播放/暂停 24 小时呼吸">
         <svg id="playIcon" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>
       </button>
-      <div class="tl-main">
-        <div class="tl-top">
-          <div>
-            <span class="tl-clock" id="clockLabel">18:00</span>
-            <span class="tl-state" id="stateLabel">晚高峰</span>
-          </div>
-          <div class="tl-ticks">
-            <button class="tl-tick" data-h="3">凌晨</button>
-            <button class="tl-tick" data-h="8">早高峰</button>
-            <button class="tl-tick active" data-h="18">晚高峰</button>
-          </div>
-        </div>
+      <div class="tl-slider-col">
         <div class="tl-track-wrap" id="tlTrack">
           <svg id="areaCurveSvg" viewBox="0 0 240 26" preserveAspectRatio="none">
             <defs>
@@ -434,16 +425,17 @@
             <path id="curveLine" fill="none" stroke="rgba(226,232,240,0.48)" stroke-width="1.3" d="" />
           </svg>
           <div class="tl-cursor-line" id="tlCursorLine" style="left:75%"></div>
-          <div class="tl-thumb" id="tlThumb" style="left:75%"></div>
+          <div class="tl-hint" id="tlHint" style="left:75%">拖我换出发时间</div>
+          <div class="tl-thumb-pill" id="tlThumb" style="left:75%">18:00 出发</div>
+        </div>
+        <div class="tl-scale">
+          <span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
         </div>
       </div>
-      <button class="tl-mobile-share" id="btnShareMobile" title="分享当前画面">
-        <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-      </button>
     </div>
   </div>
 
-  <!-- 4. Bottom-right: Compare 03:00 toggle + Share -->
+  <!-- 4. Bottom-right: Compare 03:00 toggle + Desktop Share -->
   <div class="fab-stack">
     <button class="fab-btn glass active" id="btnCompare" title="对比凌晨轮廓">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="4"/></svg>
@@ -515,7 +507,6 @@
     function wgsToMercY(lat) { return Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)); }
     function mercYToWgs(my) { return (2 * Math.atan(Math.exp(my)) - Math.PI / 2) * (180 / Math.PI); }
 
-    // Curated 4-5 iconic storytelling destinations for key Beijing origins
     const STORY_DESTS = {
       zgc: ["guomao", "wangjing", "xeqi", "hlg", "tongzhou"],
       guomao: ["zgc", "wangjing", "tongzhou", "yizhuang", "t3"],
@@ -525,12 +516,9 @@
       tongzhou: ["guomao", "wangjing", "yizhuang", "t3", "zgc"]
     };
 
-    let citiesIndex = null;
-    let citiesById = {};
-    let manifest = null;
-    let originsById = {};
-    let landmarkMarkers = [];
-    let destMarkers = [];
+    let citiesIndex = null, citiesById = {}, manifest = null, originsById = {};
+    let landmarkMarkers = [], destMarkers = [];
+    let hintDismissed = false;
 
     let state = {
       cityId: "bj",
@@ -541,15 +529,13 @@
       compare03: true,
       refOpacity: 1.0,
       playingBreath: false,
-      playingSpread: false
+      playingIntro: false
     };
 
     const imgCache = new Map();
-    let map = null;
-    let originMarker = null;
-    let glRenderer = null;
+    let map = null, originMarker = null, glRenderer = null;
 
-    // ---- WebGL Overlay (v1 crisp highway veins interior + zoom-adaptive smooth/sharp outer edge) ----
+    // ---- WebGL Overlay ----
     function createWebGLOverlay(canvas) {
       const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true });
       const SUBDIV = 16;
@@ -695,7 +681,6 @@
         const s = gl.createShader(type);
         gl.shaderSource(s, src);
         gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
         return s;
       }
       function makeTex() {
@@ -713,11 +698,8 @@
       gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fsSource));
       gl.linkProgram(program);
 
-      const vbo = gl.createBuffer();
-      const ibo = gl.createBuffer();
-      const texMain = makeTex();
-      const texB = makeTex();
-      const texRef = makeTex();
+      const vbo = gl.createBuffer(), ibo = gl.createBuffer();
+      const texMain = makeTex(), texB = makeTex(), texRef = makeTex();
       let uploadedKeyA = "", uploadedKeyB = "", uploadedKeyRef = "";
 
       const idxArr = [];
@@ -748,7 +730,6 @@
           }
         }
       }
-
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -758,7 +739,6 @@
         }
         gl.viewport(0, 0, canvas.width, canvas.height);
       }
-
       function draw() {
         if (!map || !meshGcj.length || (!hasMain && !hasRef)) return;
         resize();
@@ -872,7 +852,7 @@
       });
     }
     function preloadOriginAll24(originId) {
-      for (let h = 0; h < 24; h++) loadFieldImage(originId, h).catch(() => {});
+      return Promise.all(Array.from({ length: 24 }, (_, h) => loadFieldImage(originId, h).catch(() => null)));
     }
     function getAreaAtHour(origin, hour, durMin) {
       const rings = origin.areas_24[hour];
@@ -892,36 +872,30 @@
       return getAreaAtHour(origin, h0, durMin) * (1 - f) + getAreaAtHour(origin, h1, durMin) * f;
     }
 
-    // Draw embedded 24h area sparkline inside timeline track
+    function dismissHint() {
+      if (hintDismissed) return;
+      hintDismissed = true;
+      document.getElementById("tlHint").classList.remove("show");
+    }
+
     function updateAreaCurveSvg() {
       const orig = originsById[state.originId];
       if (!orig) return;
       const vals = orig.areas_24.map(r => r[5]);
       const maxA = Math.max(...vals, 1);
-      const pts = vals.map((v, h) => {
-        const x = (h / 23) * 240;
-        const y = 24 - (v / maxA) * 21;
-        return [x, y];
-      });
+      const pts = vals.map((v, h) => [(h / 23) * 240, 24 - (v / maxA) * 20]);
       const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
-      const areaD = `${lineD} L240,26 L0,26 Z`;
       document.getElementById("curveLine").setAttribute("d", lineD);
-      document.getElementById("curveArea").setAttribute("d", areaD);
+      document.getElementById("curveArea").setAttribute("d", `${lineD} L240,26 L0,26 Z`);
     }
 
-    // ---- On-map 4-5 Destination Storytelling Tags ----
     function pickStoryDests(originId) {
       if (STORY_DESTS[originId]) return STORY_DESTS[originId].filter(id => originsById[id]);
       const orig = originsById[originId];
       return manifest.origins
         .filter(o => o.id !== originId && orig.to_landmarks[o.id])
-        .sort((a, b) => {
-          const ta = orig.to_landmarks[a.id][3] ?? 99;
-          const tb = orig.to_landmarks[b.id][3] ?? 99;
-          return Math.abs(ta - 28) - Math.abs(tb - 28);
-        })
-        .slice(0, 4)
-        .map(o => o.id);
+        .sort((a, b) => Math.abs((orig.to_landmarks[a.id][3] ?? 99) - 28) - Math.abs((orig.to_landmarks[b.id][3] ?? 99) - 28))
+        .slice(0, 4).map(o => o.id);
     }
 
     function updateDestTags() {
@@ -930,35 +904,38 @@
       const orig = originsById[state.originId];
       if (!orig) return;
       const h0 = Math.floor((((state.timeMin % 1440) + 1440) % 1440) / 60.0) % 24;
-      const destIds = pickStoryDests(state.originId);
-
-      destIds.forEach(did => {
+      pickStoryDests(state.originId).forEach(did => {
         const dest = originsById[did];
         const tNow = orig.to_landmarks[did] ? orig.to_landmarks[did][h0] : null;
         const tFree = orig.to_landmarks[did] ? orig.to_landmarks[did][3] : null;
         const outside = tNow === null || tNow > state.durMin;
         const valTxt = tNow !== null ? `${Math.round(tNow)}分钟` : ">60分钟";
         const subTxt = (h0 !== 3 && tFree !== null) ? `凌晨 ${Math.round(tFree)}分钟` : "";
-
         const el = document.createElement("div");
         el.className = `dest-tag ${outside ? "outside" : ""}`;
         el.innerHTML = `<div class="dest-tag-main">${dest.name}<span class="dt-val">${valTxt}</span></div>` +
                        (subTxt ? `<div class="dest-tag-sub">${subTxt}</div>` : "");
         el.onclick = (ev) => { ev.stopPropagation(); selectOrigin(did, true); };
-
         destMarkers.push(new AMap.Marker({
           position: wgsToGcj(dest.wgs[0], dest.wgs[1]),
-          content: el,
-          offset: new AMap.Pixel(10, -18),
-          zIndex: 150
+          content: el, offset: new AMap.Pixel(10, -18), zIndex: 150
         }));
       });
       map.add(destMarkers);
     }
 
-    // ---- Sync UI + URL + WebGL ----
-    let lastTagHour = -1;
-    let lastTagOrigin = "";
+    function highlightDurChip(durVal) {
+      // Light up nearest discrete chip (15/30/45/60)
+      let activeD = 60;
+      if (durVal < 22) activeD = 15;
+      else if (durVal < 38) activeD = 30;
+      else if (durVal < 53) activeD = 45;
+      document.querySelectorAll(".dur-chip").forEach(c => {
+        c.classList.toggle("active", Number(c.dataset.d) === activeD);
+      });
+    }
+
+    let lastTagHour = -1, lastTagOrigin = "";
     async function refreshScene(flyToOrigin = false, skipUrl = false) {
       const orig = originsById[state.originId];
       if (!orig) return;
@@ -987,17 +964,20 @@
 
       document.getElementById("cityNameText").textContent = manifest.city_name;
       document.getElementById("originNameText").textContent = orig.name;
-      document.getElementById("clockLabel").textContent = tStr;
-      document.getElementById("stateLabel").textContent = stateTxt;
-      document.getElementById("heroTimeTag").textContent = `${tStr} ${stateTxt}`;
-      document.getElementById("heroDurTag").textContent = state.durMin === 60 ? "1 小时" : `${Math.round(state.durMin)} 分钟`;
-      document.getElementById("durPillText").textContent = `${Math.round(state.durMin)} 分钟`;
-      document.getElementById("durPopVal").textContent = `${Math.round(state.durMin)} 分钟`;
-      document.getElementById("durSlider").value = Math.round(state.durMin);
+      document.getElementById("heroClock").textContent = tStr;
+      document.getElementById("heroDur").textContent = `${Math.round(state.durMin)} 分钟`;
+      document.getElementById("heroState").textContent = stateTxt;
 
-      const pct = (state.timeMin / 1435) * 100;
-      document.getElementById("tlThumb").style.left = `${pct}%`;
-      document.getElementById("tlCursorLine").style.left = `${pct}%`;
+      // Clamp thumb visually inside [8%, 92%] so "18:00 出发" pill never clips track edges
+      const rawPct = (state.timeMin / 1435) * 100;
+      const pillPct = Math.max(8, Math.min(92, rawPct));
+      document.getElementById("tlCursorLine").style.left = `${rawPct}%`;
+      const thumb = document.getElementById("tlThumb");
+      thumb.style.left = `${pillPct}%`;
+      thumb.textContent = `${tStr} 出发`;
+      document.getElementById("tlHint").style.left = `${pillPct}%`;
+
+      highlightDurChip(state.durMin);
       document.querySelectorAll(".tl-tick").forEach(el => {
         el.classList.toggle("active", Math.abs(hFloat - Number(el.dataset.h)) < 0.8);
       });
@@ -1046,20 +1026,176 @@
           storyEl.textContent = "路网基本畅通";
         }
       }
-      if (state.cityId === "bj") {
-        const rings5 = (areaNow / 667).toFixed(1);
-        subEl.textContent = `约 ${rings5} 个北京五环内面积`;
-      } else {
-        subEl.textContent = "";
-      }
+      subEl.textContent = state.cityId === "bj" ? `约 ${(areaNow / 667).toFixed(1)} 个北京五环内面积` : "";
     }
 
-    // ---- Origin drawer & modals ----
+    // ---- Smooth duration morph when clicking 15 / 30 / 45 / 60 chips ----
+    let durRaf = null;
+    function animateDurationTo(targetDur) {
+      stopIntro();
+      cancelAnimationFrame(durRaf);
+      const startDur = state.durMin;
+      if (Math.abs(targetDur - startDur) < 0.5) return;
+      const t0 = performance.now();
+      const DUR_MS = 380;
+      function step(now) {
+        const p = Math.min(1, (now - t0) / DUR_MS);
+        const eased = 1 - Math.pow(1 - p, 2.5);
+        state.durMin = startDur + (targetDur - startDur) * eased;
+        document.getElementById("heroDur").textContent = `${Math.round(state.durMin)} 分钟`;
+        highlightDurChip(targetDur);
+        updateKpiNumbers();
+        glRenderer.draw();
+        if (p < 1) {
+          durRaf = requestAnimationFrame(step);
+        } else {
+          state.durMin = targetDur;
+          updateDestTags();
+          refreshScene(false, false);
+        }
+      }
+      durRaf = requestAnimationFrame(step);
+    }
+
+    // ---- Two-Stage Self-Teaching Opening Animation ----
+    let introRaf = null;
+    function stopIntro() {
+      if (!state.playingIntro) return;
+      cancelAnimationFrame(introRaf);
+      state.playingIntro = false;
+      state.refOpacity = 1.0;
+      document.getElementById("heroStory").classList.remove("dim");
+    }
+
+    async function playTeachingIntro() {
+      stopBreath();
+      stopIntro();
+      // Ensure 03:00..18:00 frames are cached before starting Stage 2 so the slide is 60fps silk
+      await preloadOriginAll24(state.originId);
+      state.playingIntro = true;
+      state.timeMin = 18 * 60;
+      state.durMin = 5;
+      state.refOpacity = 0.0;
+      document.getElementById("heroStory").classList.add("dim");
+
+      const tStart = performance.now();
+      const STAGE1_MS = 1800; // Teach duration: 18:00 fixed, grow 5->60m, light up 15->30->45->60
+      const PAUSE_MS  = 350;
+      const STAGE2_MS = 1900; // Teach departure time: 60m fixed, slide 03:00 -> 18:00, shrink & reveal story
+
+      function step(now) {
+        if (!state.playingIntro) return;
+        const el = now - tStart;
+
+        if (el < STAGE1_MS) {
+          const p = el / STAGE1_MS;
+          const eased = 1 - Math.pow(1 - p, 2.0);
+          state.durMin = 5 + 55 * eased;
+          state.timeMin = 18 * 60;
+          document.getElementById("heroDur").textContent = `${Math.round(state.durMin)} 分钟`;
+          highlightDurChip(state.durMin);
+          updateKpiNumbers();
+          glRenderer.draw();
+          introRaf = requestAnimationFrame(step);
+          return;
+        }
+
+        if (el < STAGE1_MS + PAUSE_MS) {
+          state.durMin = 60;
+          highlightDurChip(60);
+          introRaf = requestAnimationFrame(step);
+          return;
+        }
+
+        const el2 = el - (STAGE1_MS + PAUSE_MS);
+        if (el2 < STAGE2_MS) {
+          const p2 = el2 / STAGE2_MS;
+          const eased2 = p2 < 0.5 ? 2 * p2 * p2 : 1 - Math.pow(-2 * p2 + 2, 2) / 2;
+          state.durMin = 60;
+          state.timeMin = 3 * 60 + (15 * 60) * eased2; // 03:00 -> 18:00
+          state.refOpacity = Math.min(1.0, p2 * 1.4);
+          if (p2 > 0.65) document.getElementById("heroStory").classList.remove("dim");
+          refreshScene(false, true);
+          introRaf = requestAnimationFrame(step);
+          return;
+        }
+
+        // Done
+        state.durMin = 60;
+        state.timeMin = 18 * 60;
+        state.refOpacity = 1.0;
+        state.playingIntro = false;
+        document.getElementById("heroStory").classList.remove("dim");
+        refreshScene(false, false);
+        if (!hintDismissed) {
+          document.getElementById("tlHint").classList.add("show");
+        }
+      }
+      introRaf = requestAnimationFrame(step);
+    }
+
+    // ---- 24h Breathing Animation ----
+    let breathRaf = null;
+    function setPlayIcon(playing) {
+      document.getElementById("playIcon").innerHTML = playing
+        ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
+        : '<polygon points="6,4 20,12 6,20"/>';
+    }
+    function stopBreath() {
+      if (!state.playingBreath) return;
+      cancelAnimationFrame(breathRaf);
+      state.playingBreath = false;
+      setPlayIcon(false);
+      refreshScene(false, false);
+    }
+    function toggleBreath() {
+      stopIntro(); dismissHint();
+      if (state.playingBreath) { stopBreath(); return; }
+      preloadOriginAll24(state.originId);
+      state.playingBreath = true;
+      state.refOpacity = 1.0;
+      setPlayIcon(true);
+      let lastTs = performance.now();
+      function step(now) {
+        if (!state.playingBreath) return;
+        const dt = Math.min(0.1, (now - lastTs) / 1000.0);
+        lastTs = now;
+        state.timeMin = (state.timeMin + dt * 125.0) % 1440.0;
+        refreshScene(false, true);
+        breathRaf = requestAnimationFrame(step);
+      }
+      breathRaf = requestAnimationFrame(step);
+    }
+
+    // ---- Timeline direct pointer scrub ----
+    function bindTimelineScrub() {
+      const track = document.getElementById("tlTrack");
+      let dragging = false;
+      function updateFromClientX(cx) {
+        const rect = track.getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+        state.timeMin = Math.round((frac * 1435) / 5) * 5;
+        refreshScene(false, true);
+      }
+      track.addEventListener("pointerdown", e => {
+        stopBreath(); stopIntro(); dismissHint();
+        dragging = true;
+        track.setPointerCapture(e.pointerId);
+        updateFromClientX(e.clientX);
+      });
+      track.addEventListener("pointermove", e => { if (dragging) updateFromClientX(e.clientX); });
+      track.addEventListener("pointerup", () => {
+        if (!dragging) return;
+        dragging = false;
+        refreshScene(false, false);
+      });
+    }
+
+    // ---- Drawer & Modals ----
     function closeOverlays() {
       document.getElementById("scrim").classList.remove("open");
       document.getElementById("originDrawer").classList.remove("open");
       document.getElementById("aboutModal").classList.remove("open");
-      document.getElementById("durPopover").classList.remove("open");
     }
     function openDrawer() {
       closeOverlays();
@@ -1089,10 +1225,7 @@
         `;
       }).join("");
       box.querySelectorAll(".drawer-chip").forEach(b => {
-        b.onclick = () => {
-          closeOverlays();
-          selectOrigin(b.dataset.id, true);
-        };
+        b.onclick = () => { closeOverlays(); selectOrigin(b.dataset.id, true); };
       });
     }
 
@@ -1118,129 +1251,10 @@
         el.onclick = (ev) => { ev.stopPropagation(); selectOrigin(o.id, true); };
         landmarkMarkers.push(new AMap.Marker({
           position: wgsToGcj(o.wgs[0], o.wgs[1]),
-          content: el,
-          offset: new AMap.Pixel(-3, -3),
-          zIndex: 90
+          content: el, offset: new AMap.Pixel(-3, -3), zIndex: 90
         }));
       });
       map.add(landmarkMarkers);
-    }
-
-    // ---- Animations (24h breathing + 0->60m intro/spread) ----
-    let breathRaf = null;
-    function setPlayIcon(playing) {
-      document.getElementById("playIcon").innerHTML = playing
-        ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
-        : '<polygon points="6,4 20,12 6,20"/>';
-    }
-    function stopBreath() {
-      if (!state.playingBreath) return;
-      cancelAnimationFrame(breathRaf);
-      state.playingBreath = false;
-      setPlayIcon(false);
-      refreshScene(false, false);
-    }
-    function toggleBreath() {
-      stopIntro();
-      if (state.playingBreath) { stopBreath(); return; }
-      preloadOriginAll24(state.originId);
-      state.playingBreath = true;
-      state.refOpacity = 1.0;
-      setPlayIcon(true);
-      let lastTs = performance.now();
-      function step(now) {
-        if (!state.playingBreath) return;
-        const dt = Math.min(0.1, (now - lastTs) / 1000.0);
-        lastTs = now;
-        state.timeMin = (state.timeMin + dt * 125.0) % 1440.0;
-        refreshScene(false, true);
-        breathRaf = requestAnimationFrame(step);
-      }
-      breathRaf = requestAnimationFrame(step);
-    }
-
-    let introRaf = null;
-    function stopIntro() {
-      if (!state.playingSpread) return;
-      cancelAnimationFrame(introRaf);
-      state.playingSpread = false;
-      state.refOpacity = 1.0;
-      document.getElementById("heroStory").classList.remove("dim");
-    }
-    function playOpeningSpread(fadeInRef = true) {
-      stopBreath();
-      stopIntro();
-      state.playingSpread = true;
-      state.durMin = 5;
-      state.refOpacity = fadeInRef ? 0.0 : 1.0;
-      if (fadeInRef) document.getElementById("heroStory").classList.add("dim");
-
-      const tStart = performance.now();
-      const GROW_MS = 2200;
-      const FADE_MS = 900;
-      function step(now) {
-        if (!state.playingSpread) return;
-        const el = now - tStart;
-        if (el < GROW_MS) {
-          const p = el / GROW_MS;
-          const eased = 1 - Math.pow(1 - p, 2.2);
-          state.durMin = 5 + 55 * eased;
-          document.getElementById("heroDurTag").textContent = `${Math.round(state.durMin)} 分钟`;
-          document.getElementById("durPillText").textContent = `${Math.round(state.durMin)} 分钟`;
-          document.getElementById("durPopVal").textContent = `${Math.round(state.durMin)} 分钟`;
-          document.getElementById("durSlider").value = Math.round(state.durMin);
-          updateKpiNumbers();
-          glRenderer.draw();
-          introRaf = requestAnimationFrame(step);
-          return;
-        }
-        state.durMin = 60;
-        document.getElementById("heroDurTag").textContent = "1 小时";
-        document.getElementById("durPillText").textContent = "60 分钟";
-        document.getElementById("durPopVal").textContent = "60 分钟";
-        document.getElementById("durSlider").value = 60;
-        if (fadeInRef && el < GROW_MS + FADE_MS) {
-          state.refOpacity = (el - GROW_MS) / FADE_MS;
-          document.getElementById("heroStory").classList.remove("dim");
-          updateKpiNumbers();
-          glRenderer.draw();
-          introRaf = requestAnimationFrame(step);
-          return;
-        }
-        state.refOpacity = 1.0;
-        state.playingSpread = false;
-        document.getElementById("heroStory").classList.remove("dim");
-        updateKpiNumbers();
-        updateDestTags();
-        glRenderer.draw();
-      }
-      introRaf = requestAnimationFrame(step);
-    }
-
-    // ---- Timeline direct pointer scrub (tall touch target!) ----
-    function bindTimelineScrub() {
-      const track = document.getElementById("tlTrack");
-      let dragging = false;
-      function updateFromClientX(cx) {
-        const rect = track.getBoundingClientRect();
-        const frac = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
-        state.timeMin = Math.round((frac * 1435) / 5) * 5;
-        refreshScene(false, true);
-      }
-      track.addEventListener("pointerdown", e => {
-        stopBreath(); stopIntro();
-        dragging = true;
-        track.setPointerCapture(e.pointerId);
-        updateFromClientX(e.clientX);
-      });
-      track.addEventListener("pointermove", e => {
-        if (dragging) updateFromClientX(e.clientX);
-      });
-      track.addEventListener("pointerup", () => {
-        if (!dragging) return;
-        dragging = false;
-        refreshScene(false, false);
-      });
     }
 
     function showToast(msg) {
@@ -1252,12 +1266,9 @@
 
     async function doShare() {
       const orig = originsById[state.originId];
-      const title = `${manifest.city_name} · ${orig.name} ${fmtTimeMin(state.timeMin)} 一小时能开多远`;
+      const title = `${manifest.city_name} · ${orig.name} ${fmtTimeMin(state.timeMin)} 开 ${Math.round(state.durMin)} 分钟能到哪`;
       if (navigator.share) {
-        try {
-          await navigator.share({ title, url: location.href });
-          return;
-        } catch {}
+        try { await navigator.share({ title, url: location.href }); return; } catch {}
       }
       try {
         await navigator.clipboard.writeText(location.href);
@@ -1306,10 +1317,7 @@
       const tabsEl = document.getElementById("cityTabs");
       tabsEl.innerHTML = citiesIndex.cities.map(c => `<button class="city-tab" data-cid="${c.id}">${c.name}</button>`).join("");
       tabsEl.querySelectorAll(".city-tab").forEach(b => {
-        b.onclick = () => {
-          stopBreath(); stopIntro();
-          loadCity(b.dataset.cid, null, true).then(() => renderDrawerList(""));
-        };
+        b.onclick = () => { stopBreath(); stopIntro(); loadCity(b.dataset.cid, null, true).then(() => renderDrawerList("")); };
       });
 
       const sp = new URLSearchParams(location.search);
@@ -1330,7 +1338,6 @@
       glRenderer = createWebGLOverlay(document.getElementById("glOverlay"));
       await loadCity(reqCity, reqFrom, false);
 
-      // Bind UI events
       bindTimelineScrub();
       document.getElementById("btnOrigin").onclick = openDrawer;
       document.getElementById("btnAbout").onclick = openAbout;
@@ -1338,34 +1345,12 @@
       document.getElementById("scrim").onclick = closeOverlays;
       document.getElementById("searchOrigin").oninput = e => renderDrawerList(e.target.value);
 
-      document.getElementById("btnDurPill").onclick = e => {
-        e.stopPropagation();
-        document.getElementById("durPopover").classList.toggle("open");
-      };
-      document.addEventListener("click", e => {
-        const pop = document.getElementById("durPopover");
-        if (pop.classList.contains("open") && !pop.contains(e.target) && e.target.id !== "btnDurPill") {
-          pop.classList.remove("open");
-        }
+      document.querySelectorAll(".dur-chip").forEach(c => {
+        c.onclick = () => animateDurationTo(Number(c.dataset.d));
       });
-      document.getElementById("durSlider").oninput = e => {
-        stopIntro();
-        state.durMin = Number(e.target.value);
-        document.getElementById("durPillText").textContent = `${state.durMin} 分钟`;
-        document.getElementById("durPopVal").textContent = `${state.durMin} 分钟`;
-        document.getElementById("heroDurTag").textContent = state.durMin === 60 ? "1 小时" : `${state.durMin} 分钟`;
-        updateKpiNumbers();
-        updateDestTags();
-        glRenderer.draw();
-      };
-      document.getElementById("btnReplaySpread").onclick = () => {
-        document.getElementById("durPopover").classList.remove("open");
-        playOpeningSpread(false);
-      };
-
       document.querySelectorAll(".tl-tick").forEach(el => {
         el.onclick = () => {
-          stopBreath(); stopIntro();
+          stopBreath(); stopIntro(); dismissHint();
           state.timeMin = Number(el.dataset.h) * 60;
           refreshScene(false);
         };
@@ -1379,7 +1364,6 @@
       document.getElementById("btnShareDesktop").onclick = doShare;
       document.getElementById("btnShareMobile").onclick = doShare;
 
-      // Init Amap with slight vertical offset on mobile so circle sits centered above bottom bar
       const startOrig = originsById[state.originId];
       const startGcj = wgsToGcj(startOrig.wgs[0], startOrig.wgs[1]);
       const isMobile = window.innerWidth <= 720;
@@ -1407,15 +1391,12 @@
         const pinEl = document.createElement("div");
         pinEl.className = "origin-pin";
         originMarker = new AMap.Marker({
-          position: startGcj,
-          content: pinEl,
-          offset: new AMap.Pixel(-7, -7),
-          zIndex: 200
+          position: startGcj, content: pinEl, offset: new AMap.Pixel(-7, -7), zIndex: 200
         });
         map.add(originMarker);
         await refreshScene(false, true);
         if (!hasCustomUrl) {
-          playOpeningSpread(true);
+          playTeachingIntro();
         }
       });
     }
