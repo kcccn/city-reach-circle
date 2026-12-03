@@ -329,6 +329,152 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    /* ================= 「上车教程」 GAME-STYLE TUTORIAL ================= */
+    body.tut-locked .top-left,
+    body.tut-locked .fab-stack,
+    body.tut-locked .about-link,
+    body.tut-locked .dest-tag,
+    body.tut-locked .lm-dot,
+    body.tut-locked .dur-chip,
+    body.tut-locked .tl-tick,
+    body.tut-locked .play-btn,
+    body.tut-locked .tl-track-wrap,
+    body.tut-locked .tl-mobile-share { pointer-events: none !important; }
+    body.tut-locked .tut-active-target { pointer-events: auto !important; position: relative; z-index: 75 !important; }
+
+    .tut-layer {
+      position: fixed; inset: 0; z-index: 70; pointer-events: none;
+      opacity: 0; transition: opacity 0.25s ease;
+    }
+    .tut-layer.open { opacity: 1; }
+    #tutMaskSvg {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none;
+    }
+    .tut-ring {
+      position: fixed; pointer-events: none; border-radius: 999px;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 18px var(--accent-soft);
+      opacity: 0; transition: opacity 0.2s;
+      animation: tutBreath 1.6s ease-in-out infinite;
+    }
+    .tut-ring.show { opacity: 1; }
+    .tut-ring.strong { border-width: 3px; animation-duration: 0.9s; box-shadow: 0 0 26px var(--accent); }
+    @keyframes tutBreath {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.38; transform: scale(1.03); }
+    }
+
+    .tut-hand {
+      position: fixed; pointer-events: none; z-index: 78;
+      width: 34px; height: 34px; color: #fff;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.65));
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .tut-hand.show { opacity: 0.92; }
+    .tut-hand.anim-tap { animation: handTap 2.2s ease-in-out infinite; }
+    .tut-hand.anim-drag { animation: handDrag 2.0s ease-in-out infinite; }
+    @keyframes handTap {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      15% { transform: translate(0, 3px) scale(0.88); }
+      30% { transform: translate(0, 0) scale(1); }
+      45% { transform: translate(0, 3px) scale(0.88); }
+      60% { transform: translate(0, 0) scale(1); }
+    }
+    @keyframes handDrag {
+      0% { transform: translate(0, 0) scale(1); opacity: 0; }
+      15% { transform: translate(0, 2px) scale(0.92); opacity: 0.95; }
+      70% { transform: translate(-84px, 2px) scale(0.92); opacity: 0.95; }
+      90% { transform: translate(-84px, 0) scale(1); opacity: 0; }
+      100% { transform: translate(0, 0) scale(1); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tut-ring, .tut-hand { animation: none !important; }
+    }
+
+    .tut-bubble {
+      position: fixed; z-index: 79; pointer-events: none;
+      max-width: min(320px, calc(100vw - 32px));
+      padding: 13px 16px; border-radius: 16px;
+      background: rgba(10, 17, 32, 0.92);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.58);
+      opacity: 0; transform: translateY(6px);
+      transition: opacity 0.22s, transform 0.22s;
+    }
+    .tut-bubble.show { opacity: 1; transform: translateY(0); }
+    .tut-stage-tag {
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      margin-bottom: 5px; letter-spacing: 0.3px;
+    }
+    .tut-bubble-text {
+      font-size: 13.5px; line-height: 1.55; color: #f1f5f9;
+    }
+    .tut-bubble-text b { color: var(--accent); font-weight: 700; }
+
+    .tut-skip {
+      position: fixed; top: 20px; right: 22px; z-index: 82;
+      background: rgba(10, 17, 32, 0.72); border: none; border-radius: 999px;
+      color: rgba(203, 213, 225, 0.78); font-size: 12.5px; font-weight: 500;
+      padding: 7px 14px; cursor: pointer; pointer-events: auto;
+      backdrop-filter: blur(12px); display: none;
+      transition: color 0.15s, background 0.15s;
+    }
+    .tut-skip.show { display: inline-flex; }
+    .tut-skip:hover { color: #fff; background: rgba(20, 30, 52, 0.92); }
+
+    .tut-dots {
+      position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%);
+      z-index: 80; display: none; gap: 7px; pointer-events: none;
+    }
+    .tut-dots.show { display: flex; }
+    .tut-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(148, 163, 184, 0.38); transition: all 0.2s;
+    }
+    .tut-dot.active { background: var(--accent); width: 16px; border-radius: 99px; }
+
+    .tut-card {
+      position: fixed; left: 50%; top: 50%;
+      transform: translate(-50%, -48%) scale(0.96);
+      width: min(360px, calc(100vw - 36px)); padding: 24px 24px 20px;
+      border-radius: 22px; background: rgba(10, 17, 32, 0.94);
+      backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.68);
+      text-align: center; z-index: 85; pointer-events: none;
+      opacity: 0; transition: opacity 0.24s, transform 0.24s;
+    }
+    .tut-card.open {
+      opacity: 1; pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .tut-card-title { font-size: 19px; font-weight: 800; color: #fff; margin-bottom: 10px; }
+    .tut-card-desc { font-size: 13.5px; line-height: 1.65; color: rgba(226, 232, 240, 0.86); margin-bottom: 20px; }
+    .tut-card-desc b { color: var(--accent); }
+    .tut-card-actions { display: flex; gap: 10px; justify-content: center; }
+    .tut-btn-primary {
+      flex: 1; height: 40px; border-radius: 12px; border: none;
+      background: var(--accent); color: #060b16;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: filter 0.15s, transform 0.12s;
+    }
+    .tut-btn-primary:hover { filter: brightness(1.08); }
+    .tut-btn-primary:active { transform: scale(0.97); }
+    .tut-btn-ghost {
+      flex: 1; height: 40px; border-radius: 12px; border: none;
+      background: rgba(255, 255, 255, 0.08); color: rgba(226, 232, 240, 0.85);
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .tut-btn-ghost:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .hero-story.pop { animation: storyPop 0.45s ease; }
+    @keyframes storyPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    .modal-btn-row { display: flex; gap: 10px; margin-top: 14px; }
+    .modal-btn-row button { flex: 1; margin-top: 0; }
+
     /* ================= MOBILE PORTRAIT (~130px bottom 2-row dock) ================= */
     @media (max-width: 720px) {
       .top-left { top: 12px; left: 12px; }
@@ -393,10 +539,10 @@
   <div class="timeline-dock glass">
     <div class="dock-top-row">
       <div class="dur-group" id="durGroup">
-        <button class="dur-chip" data-d="15">15分钟</button>
-        <button class="dur-chip" data-d="30">30分钟</button>
-        <button class="dur-chip" data-d="45">45分钟</button>
-        <button class="dur-chip active" data-d="60">60分钟</button>
+        <button class="dur-chip" id="dur-15" data-d="15">15分钟</button>
+        <button class="dur-chip" id="dur-30" data-d="30">30分钟</button>
+        <button class="dur-chip" id="dur-45" data-d="45">45分钟</button>
+        <button class="dur-chip active" id="dur-60" data-d="60">60分钟</button>
       </div>
       <div class="tl-ticks">
         <button class="tl-tick" data-h="3">凌晨</button>
@@ -467,7 +613,49 @@
     <p id="aboutValidation">以北京为例，模型在 5 对跨城正交走廊、共 140 个典型周三整点实测对比中，综合平均绝对百分比误差（MAPE）为 12.5%。</p>
     <p>蓝青色虚线轮廓代表凌晨 03:00 自由流时的可达边界，用以直观呈现早晚高峰拥堵对城市可达空间的压缩程度。</p>
     <div class="meta-line">路网数据：© OpenStreetMap contributors (ODbL) · 底图服务：高德地图</div>
-    <button class="modal-close" id="btnCloseAbout">知道了</button>
+    <div class="modal-btn-row">
+      <button class="modal-close" id="btnReplayTut" style="background:var(--accent-soft);color:var(--accent)">重玩上车教程</button>
+      <button class="modal-close" id="btnCloseAbout">知道了</button>
+    </div>
+  </div>
+
+  <!-- Game-style Tutorial Overlay -->
+  <div class="tut-layer" id="tutLayer">
+    <svg id="tutMaskSvg" preserveAspectRatio="none">
+      <path id="tutMaskPath" fill="rgba(4, 8, 18, 0.56)" fill-rule="evenodd" d="" />
+    </svg>
+    <div class="tut-ring" id="tutRing"></div>
+    <div class="tut-hand" id="tutHand"></div>
+    <div class="tut-bubble" id="tutBubble">
+      <div class="tut-stage-tag" id="tutStageTag"></div>
+      <div class="tut-bubble-text" id="tutBubbleText"></div>
+    </div>
+    <button class="tut-skip" id="tutSkip">跳过</button>
+    <div class="tut-dots" id="tutDots">
+      <span class="tut-dot" data-idx="0"></span>
+      <span class="tut-dot" data-idx="1"></span>
+      <span class="tut-dot" data-idx="2"></span>
+    </div>
+  </div>
+
+  <!-- Welcome Card -->
+  <div class="tut-card" id="tutWelcomeCard">
+    <div class="tut-card-title">🚗 欢迎上车</div>
+    <div class="tut-card-desc">30 秒带你看懂：<span id="tutCityWelcome">北京</span>晚高峰<b>开车</b>到底有多堵</div>
+    <div class="tut-card-actions">
+      <button class="tut-btn-primary" id="btnTutStart">开始驾驶</button>
+      <button class="tut-btn-ghost" id="btnTutBrowse">我自己逛逛</button>
+    </div>
+  </div>
+
+  <!-- License Card -->
+  <div class="tut-card" id="tutLicenseCard">
+    <div class="tut-card-title">🎉 新手驾照到手！</div>
+    <div class="tut-card-desc">换成你上班的地方，看看<b>下班开车</b>能逃多远？</div>
+    <div class="tut-card-actions">
+      <button class="tut-btn-primary" id="btnTutSwitch">换个起点</button>
+      <button class="tut-btn-ghost" id="btnTutShare">分享到评论区</button>
+    </div>
   </div>
 
   <div class="toast" id="toast">已复制链接</div>
@@ -1032,10 +1220,12 @@
     // ---- Smooth duration morph when clicking 15 / 30 / 45 / 60 chips ----
     let durRaf = null;
     function animateDurationTo(targetDur) {
-      stopIntro();
       cancelAnimationFrame(durRaf);
       const startDur = state.durMin;
-      if (Math.abs(targetDur - startDur) < 0.5) return;
+      if (Math.abs(targetDur - startDur) < 0.5) {
+        tutNotify("dur-set");
+        return;
+      }
       const t0 = performance.now();
       const DUR_MS = 380;
       function step(now) {
@@ -1052,90 +1242,15 @@
           state.durMin = targetDur;
           updateDestTags();
           refreshScene(false, false);
+          tutNotify("dur-set");
         }
       }
       durRaf = requestAnimationFrame(step);
     }
 
-    // ---- Two-Stage Self-Teaching Opening Animation ----
-    let introRaf = null;
-    function stopIntro() {
-      if (!state.playingIntro) return;
-      cancelAnimationFrame(introRaf);
-      state.playingIntro = false;
-      state.refOpacity = 1.0;
-      document.getElementById("heroStory").classList.remove("dim");
-    }
-
-    async function playTeachingIntro() {
-      stopBreath();
-      stopIntro();
-      // Ensure 03:00..18:00 frames are cached before starting Stage 2 so the slide is 60fps silk
-      await preloadOriginAll24(state.originId);
-      state.playingIntro = true;
-      state.timeMin = 18 * 60;
-      state.durMin = 5;
-      state.refOpacity = 0.0;
-      document.getElementById("heroStory").classList.add("dim");
-
-      const tStart = performance.now();
-      const STAGE1_MS = 1800; // Teach duration: 18:00 fixed, grow 5->60m, light up 15->30->45->60
-      const PAUSE_MS  = 350;
-      const STAGE2_MS = 1900; // Teach departure time: 60m fixed, slide 03:00 -> 18:00, shrink & reveal story
-
-      function step(now) {
-        if (!state.playingIntro) return;
-        const el = now - tStart;
-
-        if (el < STAGE1_MS) {
-          const p = el / STAGE1_MS;
-          const eased = 1 - Math.pow(1 - p, 2.0);
-          state.durMin = 5 + 55 * eased;
-          state.timeMin = 18 * 60;
-          document.getElementById("heroDur").textContent = `${Math.round(state.durMin)} 分钟`;
-          highlightDurChip(state.durMin);
-          updateKpiNumbers();
-          glRenderer.draw();
-          introRaf = requestAnimationFrame(step);
-          return;
-        }
-
-        if (el < STAGE1_MS + PAUSE_MS) {
-          state.durMin = 60;
-          highlightDurChip(60);
-          introRaf = requestAnimationFrame(step);
-          return;
-        }
-
-        const el2 = el - (STAGE1_MS + PAUSE_MS);
-        if (el2 < STAGE2_MS) {
-          const p2 = el2 / STAGE2_MS;
-          const eased2 = p2 < 0.5 ? 2 * p2 * p2 : 1 - Math.pow(-2 * p2 + 2, 2) / 2;
-          state.durMin = 60;
-          state.timeMin = 3 * 60 + (15 * 60) * eased2; // 03:00 -> 18:00
-          state.refOpacity = Math.min(1.0, p2 * 1.4);
-          if (p2 > 0.65) document.getElementById("heroStory").classList.remove("dim");
-          refreshScene(false, true);
-          introRaf = requestAnimationFrame(step);
-          return;
-        }
-
-        // Done
-        state.durMin = 60;
-        state.timeMin = 18 * 60;
-        state.refOpacity = 1.0;
-        state.playingIntro = false;
-        document.getElementById("heroStory").classList.remove("dim");
-        refreshScene(false, false);
-        if (!hintDismissed) {
-          document.getElementById("tlHint").classList.add("show");
-        }
-      }
-      introRaf = requestAnimationFrame(step);
-    }
-
-    // ---- 24h Breathing Animation ----
+    // ---- 24h Breathing Animation (supports 1-cycle auto-stop during Tutorial Step 3) ----
     let breathRaf = null;
+    let breathAccumMin = 0;
     function setPlayIcon(playing) {
       document.getElementById("playIcon").innerHTML = playing
         ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
@@ -1149,19 +1264,29 @@
       refreshScene(false, false);
     }
     function toggleBreath() {
-      stopIntro(); dismissHint();
+      dismissHint();
       if (state.playingBreath) { stopBreath(); return; }
       preloadOriginAll24(state.originId);
       state.playingBreath = true;
       state.refOpacity = 1.0;
+      breathAccumMin = 0;
       setPlayIcon(true);
+      const singleCycle = tutState.active && tutState.stepId === "play";
+      tutNotify("play-start");
       let lastTs = performance.now();
       function step(now) {
         if (!state.playingBreath) return;
         const dt = Math.min(0.1, (now - lastTs) / 1000.0);
         lastTs = now;
-        state.timeMin = (state.timeMin + dt * 125.0) % 1440.0;
+        const deltaMin = dt * (singleCycle ? 185.0 : 125.0);
+        state.timeMin = (state.timeMin + deltaMin) % 1440.0;
+        breathAccumMin += deltaMin;
         refreshScene(false, true);
+        if (singleCycle && breathAccumMin >= 1440.0) {
+          stopBreath();
+          tutNotify("play-end");
+          return;
+        }
         breathRaf = requestAnimationFrame(step);
       }
       breathRaf = requestAnimationFrame(step);
@@ -1178,7 +1303,7 @@
         refreshScene(false, true);
       }
       track.addEventListener("pointerdown", e => {
-        stopBreath(); stopIntro(); dismissHint();
+        stopBreath(); dismissHint();
         dragging = true;
         track.setPointerCapture(e.pointerId);
         updateFromClientX(e.clientX);
@@ -1188,8 +1313,325 @@
         if (!dragging) return;
         dragging = false;
         refreshScene(false, false);
+        tutNotify("time-release");
       });
     }
+
+    // =========================================================================
+    // 「上车教程」游戏式新手引导状态机（玩家亲手操作，控件绝不自己乱动）
+    // =========================================================================
+    const TUT_KEY = "cr_tutorial_v1";
+    const isTouchDevice = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function safeGetStorage(k) { try { return localStorage.getItem(k); } catch { return null; } }
+    function safeSetStorage(k, v) { try { localStorage.setItem(k, v); } catch {} }
+    function tryVibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} }
+
+    const SVG_CURSOR_PC = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 9-6.5 1.5L9 20z" stroke="#060b16" stroke-width="1.3"/></svg>`;
+    const SVG_HAND_TOUCH = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10h1a2 2 0 0 1 2 2v.5h.5A2 2 0 0 1 17.5 14v3a5 5 0 0 1-5 5H10a4.5 4.5 0 0 1-4.1-2.6L4.2 15a1.4 1.4 0 0 1 2.2-1.6L9 15.5V11z" stroke="#060b16" stroke-width="1.1"/></svg>`;
+    const SVG_STATIC_ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 4v14m0 0l-5-5m5 5l5-5"/></svg>`;
+
+    const tutState = {
+      active: false,
+      stepIdx: -1,
+      stepId: null,
+      inReward: false,
+      waitingPlayEnd: false,
+      idleTimer: null,
+      activeEl: null
+    };
+
+    function getTutContext() {
+      const orig = originsById[state.originId];
+      const a18 = Math.round(getAreaAtHour(orig, 18, 60));
+      const aNow = Math.round(getAreaKm2(orig, state.timeMin, 60));
+      const ratioRaw = aNow / Math.max(1, a18);
+      const ratioTxt = ratioRaw >= 2.0 ? `<b>${Math.round(ratioRaw)} 倍</b>的地盘` : `多出 <b>${Math.max(1, Math.round((ratioRaw - 1) * 100))}%</b> 的地盘`;
+      const shrink = Math.max(1, Math.round((1 - a18 / Math.max(1, aNow)) * 100));
+
+      // Nearest unreached destination at 18:00 for 15 min
+      const destIds = pickStoryDests(state.originId);
+      let nearestName = "附近商圈";
+      let bestT = 999;
+      destIds.forEach(did => {
+        const t = orig.to_landmarks[did] ? orig.to_landmarks[did][18] : null;
+        if (t === null || t > 15) {
+          const score = t !== null ? t : 70;
+          if (score < bestT) { bestT = score; nearestName = originsById[did].name; }
+        }
+      });
+      return {
+        origin: orig.name,
+        city: manifest.city_name,
+        nearestUnreached: nearestName,
+        area1800: a18.toLocaleString(),
+        areaNow: aNow.toLocaleString(),
+        ratioTxt,
+        shrink
+      };
+    }
+
+    const TUT_STEPS = [
+      {
+        id: "dur15", dot: 0, stage: "第 1 关 · 开多久", target: "#dur-15", hand: "tap",
+        text: c => `18:00 下班，你在<b>${c.origin}</b>开车回家。<br>先看看<b>开 15 分钟</b>能开到哪？`,
+        pass: (s, evt) => evt === "dur-set" && Math.round(s.durMin) === 15,
+        reward: c => `开车 15 分钟……连<b>${c.nearestUnreached}</b>都够呛 😅`
+      },
+      {
+        id: "dur60", dot: 0, stage: "第 1 关 · 开多久", target: "#dur-60", hand: "tap",
+        text: () => `再给你 1 小时，<b>踩油门试试</b> →`,
+        pass: (s, evt) => evt === "dur-set" && Math.round(s.durMin) === 60,
+        reward: c => `晚高峰<b>开车 1 小时</b>，能覆盖 <b>${c.area1800} km²</b>`
+      },
+      {
+        id: "night", dot: 1, stage: "第 2 关 · 几点走", target: "#tlTrack", hand: "drag",
+        text: () => `换个时间，如果<b>凌晨 3 点开车出发</b>呢？<br><b>${isTouchDevice ? "按住往左滑" : "按住往左拖"}</b> ←`,
+        pass: (s, evt) => evt === "time-release" && (s.timeMin / 60.0) < 5.0,
+        hint: (s, evt) => (evt === "time-release" && (s.timeMin / 60.0) >= 5.0) ? "往左，凌晨在左边哦 ←" : null,
+        reward: c => `同样<b>开 1 小时车</b>，凌晨能跑出 ${c.ratioTxt}<br>晚高峰的堵车，吃掉了 <b>${c.shrink}%</b> 🚗`
+      },
+      {
+        id: "play", dot: 2, stage: "第 3 关 · 放大招", target: "#btnBreath", hand: "tap", strongRing: true,
+        text: c => `最后一招：看${c.city}马路<b>一整天的呼吸</b> ▶`,
+        pass: (s, evt) => evt === "play-start",
+        releaseMaskOnPass: true
+      }
+    ];
+
+    function setMapLocked(locked) {
+      if (!map) return;
+      map.setStatus({ dragEnable: !locked, zoomEnable: !locked, doubleClickZoom: !locked, scrollWheel: !locked, touchZoom: !locked });
+    }
+
+    function roundedRectPath(x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      return `M${x + r},${y} H${x + w - r} A${r},${r} 0 0 1 ${x + w},${y + r} V${y + h - r} A${r},${r} 0 0 1 ${x + w - r},${y + h} H${x + r} A${r},${r} 0 0 1 ${x},${y + h - r} V${y + r} A${r},${r} 0 0 1 ${x + r},${y} Z`;
+    }
+
+    function clearActiveTarget() {
+      if (tutState.activeEl) {
+        tutState.activeEl.classList.remove("tut-active-target");
+        tutState.activeEl = null;
+      }
+    }
+
+    function positionSpotlight(step) {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const el = document.querySelector(step.target);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const pad = 8;
+      const hx = r.left - pad, hy = r.top - pad, hw = r.width + pad * 2, hh = r.height + pad * 2;
+      const rad = Math.min(22, hh / 2);
+
+      // Cut out target control + keep center map canvas bright (so isochrone is never dimmed!)
+      const mapTop = vw <= 720 ? 64 : 84;
+      const mapBot = vw <= 720 ? vh - 148 : vh - 134;
+      const mapPadX = vw <= 720 ? 10 : 28;
+      const mapHole = (mapBot > mapTop + 120)
+        ? roundedRectPath(mapPadX, mapTop, vw - mapPadX * 2, mapBot - mapTop, 22)
+        : "";
+      const targetHole = roundedRectPath(hx, hy, hw, hh, rad);
+      document.getElementById("tutMaskPath").setAttribute("d", `M0,0 H${vw} V${vh} H0 Z ${targetHole} ${mapHole}`);
+
+      const ring = document.getElementById("tutRing");
+      ring.style.left = `${hx}px`;
+      ring.style.top = `${hy}px`;
+      ring.style.width = `${hw}px`;
+      ring.style.height = `${hh}px`;
+      ring.style.borderRadius = `${rad}px`;
+      ring.className = `tut-ring show ${step.strongRing ? "strong" : ""}`;
+
+      // Position ghost hand
+      const hand = document.getElementById("tutHand");
+      hand.innerHTML = reducedMotion ? SVG_STATIC_ARROW : (isTouchDevice ? SVG_HAND_TOUCH : SVG_CURSOR_PC);
+      if (step.hand === "drag") {
+        const thumbRect = document.getElementById("tlThumb").getBoundingClientRect();
+        hand.style.left = `${thumbRect.left + thumbRect.width * 0.5 - 8}px`;
+        hand.style.top = `${thumbRect.top + thumbRect.height * 0.5 + 2}px`;
+        hand.className = "tut-hand show anim-drag";
+      } else {
+        hand.style.left = `${r.left + r.width * 0.5 - 6}px`;
+        hand.style.top = `${r.top + r.height * 0.5 + 4}px`;
+        hand.className = "tut-hand show anim-tap";
+      }
+
+      // Position NPC bubble: mobile centered above dock; PC smartly above target avoiding edges
+      const bubble = document.getElementById("tutBubble");
+      bubble.classList.add("show");
+      const bw = bubble.offsetWidth || 280;
+      const bh = bubble.offsetHeight || 76;
+      const dockRect = document.querySelector(".timeline-dock").getBoundingClientRect();
+      if (vw <= 720) {
+        bubble.style.left = `${Math.max(16, (vw - bw) / 2)}px`;
+        bubble.style.top = `${Math.max(66, dockRect.top - bh - 14)}px`;
+      } else {
+        const cx = Math.max(16, Math.min(vw - bw - 16, r.left + r.width / 2 - bw / 2));
+        bubble.style.left = `${cx}px`;
+        bubble.style.top = `${Math.max(80, dockRect.top - bh - 18)}px`;
+      }
+    }
+
+    function resetIdleTimer(step) {
+      clearTimeout(tutState.idleTimer);
+      tutState.idleTimer = setTimeout(() => {
+        if (!tutState.active || tutState.inReward || tutState.stepId !== step.id) return;
+        document.getElementById("tutRing").classList.add("strong");
+        const hand = document.getElementById("tutHand");
+        hand.classList.remove("show");
+        void hand.offsetWidth;
+        hand.classList.add("show");
+      }, 6000);
+    }
+
+    function enterTutStep(idx) {
+      clearTimeout(tutState.idleTimer);
+      clearActiveTarget();
+      if (idx >= TUT_STEPS.length) {
+        showLicenseCard();
+        return;
+      }
+      const step = TUT_STEPS[idx];
+      tutState.stepIdx = idx;
+      tutState.stepId = step.id;
+      tutState.inReward = false;
+
+      document.body.classList.add("tut-locked");
+      setMapLocked(true);
+
+      const el = document.querySelector(step.target);
+      if (el) { el.classList.add("tut-active-target"); tutState.activeEl = el; }
+
+      const ctx = getTutContext();
+      document.getElementById("tutStageTag").textContent = step.stage;
+      document.getElementById("tutBubbleText").innerHTML = step.text(ctx);
+      document.getElementById("tutLayer").classList.add("open");
+      document.getElementById("tutSkip").classList.add("show");
+      document.getElementById("tutDots").classList.add("show");
+      document.querySelectorAll(".tut-dot").forEach((d, i) => d.classList.toggle("active", i === step.dot));
+
+      requestAnimationFrame(() => positionSpotlight(step));
+      resetIdleTimer(step);
+    }
+
+    function hideSpotlightVisuals() {
+      clearTimeout(tutState.idleTimer);
+      clearActiveTarget();
+      document.body.classList.remove("tut-locked");
+      setMapLocked(false);
+      document.getElementById("tutLayer").classList.remove("open");
+      document.getElementById("tutRing").classList.remove("show", "strong");
+      document.getElementById("tutHand").classList.remove("show", "anim-tap", "anim-drag");
+      document.getElementById("tutBubble").classList.remove("show");
+      document.getElementById("tutSkip").classList.remove("show");
+      document.getElementById("tutDots").classList.remove("show");
+    }
+
+    function showWelcomeCard() {
+      tutState.active = true;
+      tutState.stepId = "welcome";
+      document.getElementById("tutCityWelcome").textContent = manifest ? manifest.city_name : "北京";
+      document.getElementById("scrim").classList.add("open");
+      document.getElementById("tutWelcomeCard").classList.add("open");
+    }
+
+    function showLicenseCard() {
+      hideSpotlightVisuals();
+      tutState.stepId = "license";
+      tutState.waitingPlayEnd = false;
+      document.getElementById("scrim").classList.add("open");
+      document.getElementById("tutLicenseCard").classList.add("open");
+    }
+
+    function endTutorial(markDone = true) {
+      hideSpotlightVisuals();
+      document.getElementById("scrim").classList.remove("open");
+      document.getElementById("tutWelcomeCard").classList.remove("open");
+      document.getElementById("tutLicenseCard").classList.remove("open");
+      tutState.active = false;
+      tutState.stepIdx = -1;
+      tutState.stepId = null;
+      tutState.waitingPlayEnd = false;
+      if (markDone) safeSetStorage(TUT_KEY, "done");
+    }
+
+    function startTutorial(resetToDefault = false) {
+      closeOverlays();
+      stopBreath();
+      if (resetToDefault) {
+        state.timeMin = 18 * 60;
+        state.durMin = 60;
+        state.compare03 = true;
+        refreshScene(false, true);
+      }
+      preloadOriginAll24(state.originId);
+      document.getElementById("scrim").classList.remove("open");
+      document.getElementById("tutWelcomeCard").classList.remove("open");
+      tutState.active = true;
+      enterTutStep(0);
+    }
+
+    function triggerRewardPop() {
+      tryVibrate(15);
+      const st = document.getElementById("heroStory");
+      st.classList.remove("pop");
+      void st.offsetWidth;
+      st.classList.add("pop");
+    }
+
+    function tutNotify(evt) {
+      if (!tutState.active) return;
+      if (tutState.waitingPlayEnd && evt === "play-end") {
+        showLicenseCard();
+        return;
+      }
+      if (tutState.inReward || tutState.stepIdx < 0) return;
+      const step = TUT_STEPS[tutState.stepIdx];
+      if (!step) return;
+
+      // Wrong-direction gentle hint (never fails!)
+      if (step.hint) {
+        const hintMsg = step.hint(state, evt);
+        if (hintMsg) {
+          document.getElementById("tutBubbleText").innerHTML = hintMsg;
+          resetIdleTimer(step);
+          return;
+        }
+      }
+
+      if (!step.pass(state, evt)) return;
+
+      // Passed!
+      clearTimeout(tutState.idleTimer);
+      if (step.releaseMaskOnPass) {
+        hideSpotlightVisuals();
+        tutState.waitingPlayEnd = true;
+        return;
+      }
+
+      tutState.inReward = true;
+      clearActiveTarget();
+      document.getElementById("tutHand").classList.remove("show");
+      document.getElementById("tutRing").classList.remove("show");
+      triggerRewardPop();
+
+      const ctx = getTutContext();
+      if (step.reward) {
+        document.getElementById("tutBubbleText").innerHTML = step.reward(ctx);
+      }
+      setTimeout(() => {
+        if (!tutState.active) return;
+        enterTutStep(tutState.stepIdx + 1);
+      }, 1500);
+    }
+
+    window.addEventListener("resize", () => {
+      if (tutState.active && !tutState.inReward && tutState.stepIdx >= 0 && TUT_STEPS[tutState.stepIdx]) {
+        positionSpotlight(TUT_STEPS[tutState.stepIdx]);
+      }
+    });
 
     // ---- Drawer & Modals ----
     function closeOverlays() {
@@ -1231,7 +1673,6 @@
 
     function selectOrigin(id, fly = true) {
       if (!originsById[id]) return;
-      stopIntro();
       state.originId = id;
       state.refOpacity = 1.0;
       document.getElementById("heroStory").classList.remove("dim");
@@ -1317,7 +1758,7 @@
       const tabsEl = document.getElementById("cityTabs");
       tabsEl.innerHTML = citiesIndex.cities.map(c => `<button class="city-tab" data-cid="${c.id}">${c.name}</button>`).join("");
       tabsEl.querySelectorAll(".city-tab").forEach(b => {
-        b.onclick = () => { stopBreath(); stopIntro(); loadCity(b.dataset.cid, null, true).then(() => renderDrawerList("")); };
+        b.onclick = () => { stopBreath(); loadCity(b.dataset.cid, null, true).then(() => renderDrawerList("")); };
       });
 
       const sp = new URLSearchParams(location.search);
@@ -1342,15 +1783,38 @@
       document.getElementById("btnOrigin").onclick = openDrawer;
       document.getElementById("btnAbout").onclick = openAbout;
       document.getElementById("btnCloseAbout").onclick = closeOverlays;
-      document.getElementById("scrim").onclick = closeOverlays;
+      document.getElementById("btnReplayTut").onclick = () => startTutorial(true);
+      document.getElementById("scrim").onclick = () => {
+        if (tutState.active && (tutState.stepId === "welcome" || tutState.stepId === "license")) return;
+        closeOverlays();
+      };
       document.getElementById("searchOrigin").oninput = e => renderDrawerList(e.target.value);
+
+      // Tutorial card & skip buttons
+      document.getElementById("btnTutStart").onclick = () => startTutorial(false);
+      document.getElementById("btnTutBrowse").onclick = () => endTutorial(true);
+      document.getElementById("tutSkip").onclick = () => endTutorial(true);
+      document.getElementById("btnTutSwitch").onclick = () => { endTutorial(true); openDrawer(); };
+      document.getElementById("btnTutShare").onclick = async () => {
+        endTutorial(true);
+        const orig = originsById[state.originId];
+        if (navigator.share) {
+          try { await navigator.share({ title: `${manifest.city_name} · ${orig.name} 下班开车能逃多远`, url: location.href }); return; } catch {}
+        }
+        try {
+          await navigator.clipboard.writeText(location.href);
+          showToast("链接已复制，去评论区粘贴吧");
+        } catch {
+          showToast("请复制浏览器地址栏链接");
+        }
+      };
 
       document.querySelectorAll(".dur-chip").forEach(c => {
         c.onclick = () => animateDurationTo(Number(c.dataset.d));
       });
       document.querySelectorAll(".tl-tick").forEach(el => {
         el.onclick = () => {
-          stopBreath(); stopIntro(); dismissHint();
+          stopBreath(); dismissHint();
           state.timeMin = Number(el.dataset.h) * 60;
           refreshScene(false);
         };
@@ -1395,8 +1859,8 @@
         });
         map.add(originMarker);
         await refreshScene(false, true);
-        if (!hasCustomUrl) {
-          playTeachingIntro();
+        if (!hasCustomUrl && safeGetStorage(TUT_KEY) !== "done") {
+          setTimeout(() => showWelcomeCard(), 400);
         }
       });
     }
