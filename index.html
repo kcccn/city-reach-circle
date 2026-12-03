@@ -577,7 +577,7 @@
     <div class="dock-top-row">
       <div class="dur-slider-wrap" id="durSliderWrap">
         <span class="dur-label">开多久<strong id="durValLabel">60 分钟</strong></span>
-        <input type="range" class="dur-range" id="durSlider" min="5" max="60" step="1" value="60" />
+        <input type="range" class="dur-range" id="durSlider" min="0" max="60" step="1" value="60" />
       </div>
       <div class="tl-ticks">
         <button class="tl-tick" data-h="3">凌晨</button>
@@ -863,7 +863,7 @@
           float feather  = mix(55.0, 12.0, zoomT);
           float rimBand  = mix(95.0, 34.0, zoomT);
 
-          if (u_showRef > 0.5 && u_hasRef > 0.5 && u_refOpacity > 0.01) {
+          if (u_showRef > 0.5 && u_hasRef > 0.5 && u_refOpacity > 0.01 && u_maxSec > 30.0) {
             float refSec = sampleSecEdgeLOD(u_tex_ref, v_uv, blurMask * 1.1);
             if (refSec <= u_maxSec + feather * 1.5) {
               float inRef = 1.0 - smoothstep(u_maxSec - feather, u_maxSec + feather, refSec);
@@ -874,7 +874,7 @@
             }
           }
 
-          if (u_hasMain > 0.5) {
+          if (u_hasMain > 0.5 && u_maxSec > 30.0) {
             float secEdge = mix(
               sampleSecEdgeLOD(u_tex, v_uv, blurMask),
               sampleSecEdgeLOD(u_tex_b, v_uv, blurMask),
@@ -1424,17 +1424,22 @@
 
     const TUT_STEPS = [
       {
-        id: "dur15", dot: 0, stage: "第 1 关 · 开多久", target: "#durSliderWrap", hand: "drag",
-        zoomEnter: [11.6, 10.9], zoomReward: [12.0, 11.2],
-        text: c => `18:00 下班，你在<b>${c.origin}</b>开车回家。<br>把滑块<b>往左拉到 15 分钟左右</b>，看看能开多远 ←`,
-        pass: (s, evt) => evt === "dur-release" && s.durMin <= 20,
-        hint: (s, evt) => (evt === "dur-release" && s.durMin > 20) ? "再往左拉一点，试试 15 分钟左右 ←" : null,
+        id: "dur15", dot: 0, stage: "第 1 关 · 开多久", target: "#durSliderWrap", hand: "drag-right-0",
+        zoomEnter: [13.0, 12.2], zoomReward: [12.1, 11.4],
+        text: c => `18:00 下班，你在<b>${c.origin}</b>刚发动汽车。<br>把滑块<b>往右拉到 15 分钟左右</b>，看看能开多远 →`,
+        pass: (s, evt) => evt === "dur-release" && s.durMin >= 10 && s.durMin <= 28,
+        hint: (s, evt) => {
+          if (evt !== "dur-release") return null;
+          if (s.durMin < 10) return "再往右多拉一点，试试 15 分钟左右 →";
+          if (s.durMin > 28) return "拉过头啦，先退回 15 分钟左右看看 ←";
+          return null;
+        },
         reward: c => `开车 ${Math.round(state.durMin)} 分钟……连<b>${c.nearestUnreached}</b>都够呛 😅`,
         nextLabel: "再试 1 小时 →"
       },
       {
         id: "dur60", dot: 0, stage: "第 1 关 · 开多久", target: "#durSliderWrap", hand: "drag-right",
-        zoomReward: [10.4, 9.6],
+        zoomReward: [10.3, 9.5],
         text: () => `再把滑块<b>拉满到 60 分钟</b>，踩油门试试 →`,
         pass: (s, evt) => evt === "dur-release" && s.durMin >= 55,
         hint: (s, evt) => (evt === "dur-release" && s.durMin < 55) ? "往右拉到底（60 分钟）试试 →" : null,
@@ -1443,7 +1448,7 @@
       },
       {
         id: "night", dot: 1, stage: "第 2 关 · 几点走", target: "#tlTrack", hand: "drag",
-        zoomReward: [9.1, 8.4],
+        zoomReward: [9.0, 8.3],
         text: () => `换个时间，如果<b>凌晨 3 点开车出发</b>呢？<br><b>${isTouchDevice ? "按住往左滑" : "按住往左拖"}</b> ←`,
         pass: (s, evt) => evt === "time-release" && (s.timeMin / 60.0) < 5.0,
         hint: (s, evt) => (evt === "time-release" && (s.timeMin / 60.0) >= 5.0) ? "往左，凌晨在左边哦 ←" : null,
@@ -1452,7 +1457,7 @@
       },
       {
         id: "play", dot: 2, stage: "第 3 关 · 放大招", target: "#btnBreath", hand: "tap", strongRing: true,
-        zoomEnter: [9.3, 8.6],
+        zoomEnter: [9.1, 8.4],
         text: c => `最后一招：看${c.city}马路<b>一整天的呼吸</b> ▶`,
         pass: (s, evt) => evt === "play-start",
         releaseMaskOnPass: true
@@ -1524,6 +1529,11 @@
           hand.style.left = `${slRect.right - 14}px`;
           hand.style.top = `${slRect.top + slRect.height * 0.5 + 2}px`;
           hand.className = "tut-hand show anim-drag";
+        } else if (step.hand === "drag-right-0") {
+          const slRect = document.getElementById("durSlider").getBoundingClientRect();
+          hand.style.left = `${slRect.left + 4}px`;
+          hand.style.top = `${slRect.top + slRect.height * 0.5 + 2}px`;
+          hand.className = "tut-hand show anim-drag-right";
         } else if (step.hand === "drag-right") {
           const slRect = document.getElementById("durSlider").getBoundingClientRect();
           hand.style.left = `${slRect.left + slRect.width * 0.22}px`;
@@ -1636,18 +1646,22 @@
       tutState.stepIdx = -1;
       tutState.stepId = null;
       tutState.waitingPlayEnd = false;
+      if (state.durMin < 5) {
+        state.durMin = 60;
+        refreshScene(false, true);
+        focusTutCamera(10.0, 9.3);
+      }
       if (markDone) safeSetStorage(TUT_KEY, "done");
     }
 
     function startTutorial(resetToDefault = false) {
       closeOverlays();
       stopBreath();
-      if (resetToDefault) {
-        state.timeMin = 18 * 60;
-        state.durMin = 60;
-        state.compare03 = true;
-        refreshScene(false, true);
-      }
+      // Start at 18:00 with 0 minutes so the player grows the circle from 0 -> 15 -> 60 min
+      state.timeMin = 18 * 60;
+      state.durMin = 0;
+      state.compare03 = true;
+      refreshScene(false, true);
       preloadOriginAll24(state.originId);
       document.getElementById("scrim").classList.remove("open");
       document.getElementById("tutWelcomeCard").classList.remove("open");
