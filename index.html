@@ -394,15 +394,16 @@
 
     .tut-bubble {
       position: fixed; z-index: 79; pointer-events: none;
-      max-width: min(320px, calc(100vw - 32px));
+      max-width: min(330px, calc(100vw - 32px));
       padding: 13px 16px; border-radius: 16px;
-      background: rgba(10, 17, 32, 0.92);
+      background: rgba(10, 17, 32, 0.94);
       backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.58);
       opacity: 0; transform: translateY(6px);
       transition: opacity 0.22s, transform 0.22s;
     }
     .tut-bubble.show { opacity: 1; transform: translateY(0); }
+    .tut-bubble.interactive { pointer-events: auto; }
     .tut-stage-tag {
       font-size: 11px; font-weight: 600; color: var(--muted);
       margin-bottom: 5px; letter-spacing: 0.3px;
@@ -411,6 +412,16 @@
       font-size: 13.5px; line-height: 1.55; color: #f1f5f9;
     }
     .tut-bubble-text b { color: var(--accent); font-weight: 700; }
+    .tut-next-btn {
+      display: none; margin-top: 10px; height: 32px; padding: 0 16px;
+      border-radius: 999px; border: none;
+      background: var(--accent); color: #060b16;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      transition: filter 0.15s, transform 0.12s;
+    }
+    .tut-next-btn.show { display: inline-flex; align-items: center; gap: 4px; }
+    .tut-next-btn:hover { filter: brightness(1.08); }
+    .tut-next-btn:active { transform: scale(0.96); }
 
     .tut-skip {
       position: fixed; top: 20px; right: 22px; z-index: 82;
@@ -629,6 +640,7 @@
     <div class="tut-bubble" id="tutBubble">
       <div class="tut-stage-tag" id="tutStageTag"></div>
       <div class="tut-bubble-text" id="tutBubbleText"></div>
+      <button class="tut-next-btn" id="tutNextBtn">继续 →</button>
     </div>
     <button class="tut-skip" id="tutSkip">跳过</button>
     <div class="tut-dots" id="tutDots">
@@ -1372,28 +1384,45 @@
       };
     }
 
+    function focusTutCamera(zoomDesktop, zoomMobile) {
+      if (!map || !originsById[state.originId]) return;
+      const orig = originsById[state.originId];
+      const gcj = wgsToGcj(orig.wgs[0], orig.wgs[1]);
+      const isMob = window.innerWidth <= 720;
+      const z = isMob ? zoomMobile : zoomDesktop;
+      const center = isMob ? [gcj[0], gcj[1] - (z > 10.5 ? 0.015 : 0.045)] : gcj;
+      map.setZoomAndCenter(z, center, false, 650);
+    }
+
     const TUT_STEPS = [
       {
         id: "dur15", dot: 0, stage: "第 1 关 · 开多久", target: "#dur-15", hand: "tap",
+        zoomEnter: [11.0, 10.3], zoomReward: [11.6, 10.9],
         text: c => `18:00 下班，你在<b>${c.origin}</b>开车回家。<br>先看看<b>开 15 分钟</b>能开到哪？`,
         pass: (s, evt) => evt === "dur-set" && Math.round(s.durMin) === 15,
-        reward: c => `开车 15 分钟……连<b>${c.nearestUnreached}</b>都够呛 😅`
+        reward: c => `开车 15 分钟……连<b>${c.nearestUnreached}</b>都够呛 😅`,
+        nextLabel: "再试 1 小时 →"
       },
       {
         id: "dur60", dot: 0, stage: "第 1 关 · 开多久", target: "#dur-60", hand: "tap",
+        zoomReward: [10.2, 9.5],
         text: () => `再给你 1 小时，<b>踩油门试试</b> →`,
         pass: (s, evt) => evt === "dur-set" && Math.round(s.durMin) === 60,
-        reward: c => `晚高峰<b>开车 1 小时</b>，能覆盖 <b>${c.area1800} km²</b>`
+        reward: c => `晚高峰<b>开车 1 小时</b>，能覆盖 <b>${c.area1800} km²</b>`,
+        nextLabel: "换个时间试试 →"
       },
       {
         id: "night", dot: 1, stage: "第 2 关 · 几点走", target: "#tlTrack", hand: "drag",
+        zoomReward: [9.2, 8.5],
         text: () => `换个时间，如果<b>凌晨 3 点开车出发</b>呢？<br><b>${isTouchDevice ? "按住往左滑" : "按住往左拖"}</b> ←`,
         pass: (s, evt) => evt === "time-release" && (s.timeMin / 60.0) < 5.0,
         hint: (s, evt) => (evt === "time-release" && (s.timeMin / 60.0) >= 5.0) ? "往左，凌晨在左边哦 ←" : null,
-        reward: c => `同样<b>开 1 小时车</b>，凌晨能跑出 ${c.ratioTxt}<br>晚高峰的堵车，吃掉了 <b>${c.shrink}%</b> 🚗`
+        reward: c => `同样<b>开 1 小时车</b>，凌晨能跑出 ${c.ratioTxt}<br>晚高峰的堵车，吃掉了 <b>${c.shrink}%</b> 🚗`,
+        nextLabel: "看最后一招 →"
       },
       {
         id: "play", dot: 2, stage: "第 3 关 · 放大招", target: "#btnBreath", hand: "tap", strongRing: true,
+        zoomEnter: [9.3, 8.6],
         text: c => `最后一招：看${c.city}马路<b>一整天的呼吸</b> ▶`,
         pass: (s, evt) => evt === "play-start",
         releaseMaskOnPass: true
@@ -1437,25 +1466,26 @@
       document.getElementById("tutMaskPath").setAttribute("d", `M0,0 H${vw} V${vh} H0 Z ${targetHole} ${mapHole}`);
 
       const ring = document.getElementById("tutRing");
-      ring.style.left = `${hx}px`;
-      ring.style.top = `${hy}px`;
-      ring.style.width = `${hw}px`;
-      ring.style.height = `${hh}px`;
-      ring.style.borderRadius = `${rad}px`;
-      ring.className = `tut-ring show ${step.strongRing ? "strong" : ""}`;
-
-      // Position ghost hand
       const hand = document.getElementById("tutHand");
-      hand.innerHTML = reducedMotion ? SVG_STATIC_ARROW : (isTouchDevice ? SVG_HAND_TOUCH : SVG_CURSOR_PC);
-      if (step.hand === "drag") {
-        const thumbRect = document.getElementById("tlThumb").getBoundingClientRect();
-        hand.style.left = `${thumbRect.left + thumbRect.width * 0.5 - 8}px`;
-        hand.style.top = `${thumbRect.top + thumbRect.height * 0.5 + 2}px`;
-        hand.className = "tut-hand show anim-drag";
-      } else {
-        hand.style.left = `${r.left + r.width * 0.5 - 6}px`;
-        hand.style.top = `${r.top + r.height * 0.5 + 4}px`;
-        hand.className = "tut-hand show anim-tap";
+      if (!tutState.inReward) {
+        ring.style.left = `${hx}px`;
+        ring.style.top = `${hy}px`;
+        ring.style.width = `${hw}px`;
+        ring.style.height = `${hh}px`;
+        ring.style.borderRadius = `${rad}px`;
+        ring.className = `tut-ring show ${step.strongRing ? "strong" : ""}`;
+
+        hand.innerHTML = reducedMotion ? SVG_STATIC_ARROW : (isTouchDevice ? SVG_HAND_TOUCH : SVG_CURSOR_PC);
+        if (step.hand === "drag") {
+          const thumbRect = document.getElementById("tlThumb").getBoundingClientRect();
+          hand.style.left = `${thumbRect.left + thumbRect.width * 0.5 - 8}px`;
+          hand.style.top = `${thumbRect.top + thumbRect.height * 0.5 + 2}px`;
+          hand.className = "tut-hand show anim-drag";
+        } else {
+          hand.style.left = `${r.left + r.width * 0.5 - 6}px`;
+          hand.style.top = `${r.top + r.height * 0.5 + 4}px`;
+          hand.className = "tut-hand show anim-tap";
+        }
       }
 
       // Position NPC bubble: mobile centered above dock; PC smartly above target avoiding edges
@@ -1507,11 +1537,14 @@
       const ctx = getTutContext();
       document.getElementById("tutStageTag").textContent = step.stage;
       document.getElementById("tutBubbleText").innerHTML = step.text(ctx);
+      document.getElementById("tutBubble").classList.remove("interactive");
+      document.getElementById("tutNextBtn").classList.remove("show");
       document.getElementById("tutLayer").classList.add("open");
       document.getElementById("tutSkip").classList.add("show");
       document.getElementById("tutDots").classList.add("show");
       document.querySelectorAll(".tut-dot").forEach((d, i) => d.classList.toggle("active", i === step.dot));
 
+      if (step.zoomEnter) focusTutCamera(step.zoomEnter[0], step.zoomEnter[1]);
       requestAnimationFrame(() => positionSpotlight(step));
       resetIdleTimer(step);
     }
@@ -1524,7 +1557,8 @@
       document.getElementById("tutLayer").classList.remove("open");
       document.getElementById("tutRing").classList.remove("show", "strong");
       document.getElementById("tutHand").classList.remove("show", "anim-tap", "anim-drag");
-      document.getElementById("tutBubble").classList.remove("show");
+      document.getElementById("tutBubble").classList.remove("show", "interactive");
+      document.getElementById("tutNextBtn").classList.remove("show");
       document.getElementById("tutSkip").classList.remove("show");
       document.getElementById("tutDots").classList.remove("show");
     }
@@ -1615,16 +1649,18 @@
       clearActiveTarget();
       document.getElementById("tutHand").classList.remove("show");
       document.getElementById("tutRing").classList.remove("show");
+      if (step.zoomReward) focusTutCamera(step.zoomReward[0], step.zoomReward[1]);
       triggerRewardPop();
 
       const ctx = getTutContext();
       if (step.reward) {
         document.getElementById("tutBubbleText").innerHTML = step.reward(ctx);
       }
-      setTimeout(() => {
-        if (!tutState.active) return;
-        enterTutStep(tutState.stepIdx + 1);
-      }, 1500);
+      const nextBtn = document.getElementById("tutNextBtn");
+      nextBtn.textContent = step.nextLabel || "继续 →";
+      nextBtn.classList.add("show");
+      document.getElementById("tutBubble").classList.add("interactive");
+      requestAnimationFrame(() => positionSpotlight(step));
     }
 
     window.addEventListener("resize", () => {
@@ -1790,10 +1826,14 @@
       };
       document.getElementById("searchOrigin").oninput = e => renderDrawerList(e.target.value);
 
-      // Tutorial card & skip buttons
+      // Tutorial card, next & skip buttons
       document.getElementById("btnTutStart").onclick = () => startTutorial(false);
       document.getElementById("btnTutBrowse").onclick = () => endTutorial(true);
       document.getElementById("tutSkip").onclick = () => endTutorial(true);
+      document.getElementById("tutNextBtn").onclick = () => {
+        if (!tutState.active || !tutState.inReward) return;
+        enterTutStep(tutState.stepIdx + 1);
+      };
       document.getElementById("btnTutSwitch").onclick = () => { endTutorial(true); openDrawer(); };
       document.getElementById("btnTutShare").onclick = async () => {
         endTutorial(true);
