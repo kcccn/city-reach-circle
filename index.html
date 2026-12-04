@@ -95,6 +95,27 @@
     .hero-story.dim { opacity: 0; }
     .hero-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 
+    /* ---- Hero KPI odometer (per-digit vertical roll, comma stays fixed) ---- */
+    .hero-num .odo-col {
+      display: inline-block; overflow: hidden;
+      height: 1.08em; line-height: 1.08;
+      vertical-align: -0.2em;
+    }
+    .hero-num .odo-strip {
+      display: flex; flex-direction: column;
+      will-change: transform;
+      transition: transform 560ms cubic-bezier(0.22, 0.9, 0.24, 1);
+      transition-delay: calc(var(--i, 0) * 22ms);
+    }
+    .hero-num .odo-d {
+      display: block; height: 1.08em; line-height: 1.08;
+      text-align: center;
+    }
+    .hero-num .odo-sep { display: inline-block; }
+    .hero-num.odo-fast .odo-strip {
+      transition-duration: 110ms; transition-delay: 0ms;
+    }
+
     /* ================= BOTTOM DOCK: 2 DISTINCT SHAPES ================= */
     .timeline-dock {
       position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
@@ -116,27 +137,61 @@
       font-size: 11.5px; color: var(--muted); white-space: nowrap; flex-shrink: 0;
     }
     .dur-label strong {
+      display: inline-block; width: 4.2em; text-align: right;
       color: var(--accent); font-size: 13px; font-weight: 700;
       font-variant-numeric: tabular-nums; margin-left: 4px;
     }
+    .range-shell {
+      position: relative; flex: 1; min-width: 80px;
+      display: flex; align-items: center; height: 22px;
+    }
+    .range-rail {
+      position: absolute; left: 0; right: 0; top: 50%;
+      height: 5px; border-radius: 99px; transform: translateY(-50%);
+      background: rgba(148, 163, 184, 0.25);
+      overflow: hidden; pointer-events: none;
+    }
+    .range-fill {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+      border-radius: 99px; overflow: hidden;
+      background: linear-gradient(90deg, var(--accent-soft), var(--accent));
+    }
+    .range-fill::after {
+      content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+      opacity: 0.55; animation: railSheen 2.6s linear infinite;
+    }
     .dur-range {
       -webkit-appearance: none; appearance: none;
-      flex: 1; min-width: 80px; height: 5px; border-radius: 99px;
-      background: rgba(148, 163, 184, 0.25); outline: none; cursor: pointer;
+      position: relative; z-index: 1;
+      width: 100%; min-width: 80px; height: 22px; margin: 0;
+      border-radius: 99px; background: transparent; outline: none; cursor: pointer;
     }
+    .dur-range::-webkit-slider-runnable-track { background: transparent; height: 22px; }
     .dur-range::-webkit-slider-thumb {
       -webkit-appearance: none; appearance: none;
       width: 16px; height: 16px; border-radius: 50%;
+      margin-top: 3px;
       background: #f8fafc;
       box-shadow: 0 0 0 2.5px var(--accent), 0 2px 10px rgba(0, 0, 0, 0.5);
-      cursor: pointer; transition: transform 0.12s;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
     }
-    .dur-range::-webkit-slider-thumb:active { transform: scale(1.15); }
+    .dur-range:active::-webkit-slider-thumb {
+      transform: scale(1.22);
+      box-shadow: 0 0 0 2.5px var(--accent), 0 4px 16px rgba(0, 0, 0, 0.55), 0 0 16px var(--accent);
+    }
+    .dur-range::-moz-range-track { background: transparent; height: 22px; }
     .dur-range::-moz-range-thumb {
       width: 16px; height: 16px; border-radius: 50%; border: none;
       background: #f8fafc;
       box-shadow: 0 0 0 2.5px var(--accent), 0 2px 10px rgba(0, 0, 0, 0.5);
       cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+    }
+    .dur-range:active::-moz-range-thumb {
+      transform: scale(1.22);
+      box-shadow: 0 0 0 2.5px var(--accent), 0 4px 16px rgba(0, 0, 0, 0.55), 0 0 16px var(--accent);
     }
 
     .tl-ticks { display: flex; align-items: center; gap: 6px; }
@@ -168,32 +223,54 @@
     .tl-slider-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
     .tl-track-wrap {
-      position: relative; height: 34px; display: flex; align-items: center;
+      position: relative; height: 52px; display: flex; align-items: center;
       touch-action: none; cursor: pointer;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     }
     #areaCurveSvg {
-      position: absolute; inset: 4px 0 4px 0; width: 100%; height: 26px;
+      position: absolute; top: 0; left: 0; right: 0; width: 100%; height: 26px;
       pointer-events: none; overflow: visible;
     }
+    #curveTrackerHalo, #curveTrackerMid { transition: fill 0.3s linear; }
+    #curveTrackerHalo { fill: var(--accent); opacity: 0.16; }
+    #curveTrackerMid { fill: var(--accent); opacity: 0.4; }
+    #curveTrackerCore { fill: #ffffff; }
     .tl-cursor-line {
-      position: absolute; top: 3px; bottom: 3px; width: 1.5px;
+      position: absolute; top: 0; bottom: 0; width: 1.5px;
       background: var(--accent); opacity: 0.78; pointer-events: none;
       transform: translateX(-50%);
     }
+    /* Active progress track with a faint travelling sheen */
+    .tl-fill {
+      position: absolute; left: 0; bottom: 24px; height: 2px; width: 75%;
+      border-radius: 2px; overflow: hidden; pointer-events: none;
+      background: linear-gradient(90deg, transparent, var(--accent));
+      opacity: 0.65; transition: width 0.08s linear;
+    }
+    .tl-fill::after {
+      content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+      animation: railSheen 2.8s linear infinite;
+    }
     /* Thumb pill explicitly displays clock format "18:00 出发" */
     .tl-thumb-pill {
-      position: absolute; top: 50%; transform: translate(-50%, -50%);
-      height: 22px; padding: 0 8px; border-radius: 999px;
+      position: absolute; bottom: 0; transform: translateX(-50%);
+      height: 20px; padding: 0 8px; border-radius: 999px;
       background: #f8fafc; color: #060b16;
       font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
       display: inline-flex; align-items: center; white-space: nowrap;
       box-shadow: 0 0 0 2px var(--accent), 0 4px 14px rgba(0, 0, 0, 0.55);
       pointer-events: none;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+    }
+    .tl-thumb-pill.dragging {
+      transform: translateX(-50%) scale(1.12);
+      box-shadow: 0 0 0 2px var(--accent), 0 6px 22px rgba(0, 0, 0, 0.6), 0 0 18px var(--accent-soft);
     }
 
     /* One-time whisper hint above thumb */
     .tl-hint {
-      position: absolute; bottom: 34px; transform: translateX(-50%);
+      position: absolute; bottom: 58px; transform: translateX(-50%);
       padding: 4px 10px; border-radius: 999px;
       background: rgba(15, 23, 42, 0.92); color: #f8fafc;
       font-size: 11px; font-weight: 500; white-space: nowrap;
@@ -371,13 +448,43 @@
     }
     .tut-ring {
       position: fixed; pointer-events: none; border-radius: 999px;
-      border: 2px solid var(--accent);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
       box-shadow: 0 0 18px var(--accent-soft);
       opacity: 0; transition: opacity 0.2s;
-      animation: tutBreath 1.6s ease-in-out infinite;
+      animation: tutBreath 2.6s ease-in-out infinite;
     }
     .tut-ring.show { opacity: 1; }
-    .tut-ring.strong { border-width: 3px; animation-duration: 0.9s; box-shadow: 0 0 26px var(--accent); }
+    .tut-ring.strong { border-color: var(--accent); animation-duration: 1.6s; box-shadow: 0 0 26px var(--accent); }
+
+    /* BorderBeam: a rotating conic gradient clipped to the ring's 2px edge */
+    .tut-beam-wrap {
+      position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+      overflow: hidden; pointer-events: none;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+    }
+    .tut-beam {
+      position: absolute; left: 50%; top: 50%;
+      width: 400%; height: 0; padding-bottom: 400%;
+      transform: translate(-50%, -50%) rotate(0deg);
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg 288deg,
+        var(--accent) 330deg,
+        #ffffff 346deg,
+        transparent 358deg
+      );
+      animation: tutBeamSpin 2.8s linear infinite;
+    }
+    @supports not ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
+      .tut-beam-wrap { display: none; }
+    }
+    @keyframes tutBeamSpin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
     @keyframes tutBreath {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.38; transform: scale(1.03); }
@@ -414,8 +521,21 @@
       90% { transform: translate(-84px, 0) scale(1); opacity: 0; }
       100% { transform: translate(0, 0) scale(1); opacity: 0; }
     }
+    @keyframes railSheen {
+      from { transform: translateX(-120%); }
+      to { transform: translateX(320%); }
+    }
+
+    /* One-shot confetti for the tutorial licence card */
+    .confetti-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 84;
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .tut-ring, .tut-hand { animation: none !important; }
+      .tut-ring, .tut-hand, .tut-beam, .range-fill::after, .tl-fill::after { animation: none !important; }
+      .tut-beam { transform: translate(-50%, -50%) rotate(35deg); }
+      .hero-num .odo-strip { transition: none !important; }
     }
 
     .tut-bubble {
@@ -449,16 +569,21 @@
     .tut-next-btn:hover { filter: brightness(1.08); }
     .tut-next-btn:active { transform: scale(0.96); }
 
+    .tut-bubble-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 5px;
+    }
+    .tut-bubble-head .tut-stage-tag { margin-bottom: 0; }
     .tut-skip {
-      position: fixed; top: 20px; right: 22px; z-index: 82;
-      background: rgba(10, 17, 32, 0.72); border: none; border-radius: 999px;
-      color: rgba(203, 213, 225, 0.78); font-size: 12.5px; font-weight: 500;
-      padding: 7px 14px; cursor: pointer; pointer-events: auto;
-      backdrop-filter: blur(12px); display: none;
+      border: none; border-radius: 999px; flex-shrink: 0;
+      background: rgba(148, 163, 184, 0.12);
+      color: rgba(203, 213, 225, 0.78); font-size: 11.5px; font-weight: 500;
+      padding: 3px 10px; cursor: pointer; pointer-events: auto;
+      display: none;
       transition: color 0.15s, background 0.15s;
     }
     .tut-skip.show { display: inline-flex; }
-    .tut-skip:hover { color: #fff; background: rgba(20, 30, 52, 0.92); }
+    .tut-skip:hover { color: #fff; background: rgba(148, 163, 184, 0.22); }
 
     .tut-dots {
       position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%);
@@ -537,10 +662,10 @@
       .tl-mobile-share svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
       .play-btn { width: 34px; height: 34px; }
       .tl-thumb-pill { height: 20px; font-size: 10.5px; padding: 0 7px; }
-      .fab-stack { right: 12px; bottom: 136px; gap: 8px; }
+      .fab-stack { right: 12px; bottom: 144px; gap: 8px; }
       .fab-btn { width: 38px; height: 38px; }
       #btnShareDesktop { display: none; }
-      .about-link { left: 12px; bottom: 136px; font-size: 10.5px; padding: 4px 8px; }
+      .about-link { left: 12px; bottom: 144px; font-size: 10.5px; padding: 4px 8px; }
     }
   </style>
 </head>
@@ -577,7 +702,10 @@
     <div class="dock-top-row">
       <div class="dur-slider-wrap" id="durSliderWrap">
         <span class="dur-label">开多久<strong id="durValLabel">60 分钟</strong></span>
-        <input type="range" class="dur-range" id="durSlider" min="0" max="60" step="1" value="60" />
+        <div class="range-shell">
+          <div class="range-rail"><span class="range-fill" id="durFill"></span></div>
+          <input type="range" class="dur-range" id="durSlider" min="0" max="60" step="0.2" value="60" />
+        </div>
       </div>
       <div class="tl-ticks">
         <button class="tl-tick" data-h="3">凌晨</button>
@@ -597,14 +725,21 @@
         <div class="tl-track-wrap" id="tlTrack">
           <svg id="areaCurveSvg" viewBox="0 0 240 26" preserveAspectRatio="none">
             <defs>
-              <linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="rgba(148,163,184,0.45)" />
-                <stop offset="100%" stop-color="rgba(148,163,184,0.04)" />
+              <linearGradient id="curveAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style="stop-color:var(--accent);stop-opacity:0.26" />
+                <stop offset="100%" style="stop-color:var(--accent);stop-opacity:0" />
               </linearGradient>
             </defs>
-            <path id="curveArea" fill="url(#curveGrad)" d="" />
-            <path id="curveLine" fill="none" stroke="rgba(226,232,240,0.48)" stroke-width="1.3" d="" />
+            <path id="curveArea" fill="url(#curveAreaGrad)" d="" />
+            <path id="curveGlow" fill="none" style="stroke:var(--accent)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.18" vector-effect="non-scaling-stroke" d="" />
+            <path id="curveLine" fill="none" style="stroke:var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" vector-effect="non-scaling-stroke" d="" />
+            <g id="curveTracker" opacity="0" pointer-events="none">
+              <circle id="curveTrackerHalo" r="7.5"></circle>
+              <circle id="curveTrackerMid" r="4.2"></circle>
+              <circle id="curveTrackerCore" r="2.2"></circle>
+            </g>
           </svg>
+          <div class="tl-fill" id="tlFill" style="width:75%"></div>
           <div class="tl-cursor-line" id="tlCursorLine" style="left:75%"></div>
           <div class="tl-hint" id="tlHint" style="left:75%">拖我换出发时间</div>
           <div class="tl-thumb-pill" id="tlThumb" style="left:75%">18:00 出发</div>
@@ -659,14 +794,16 @@
     <svg id="tutMaskSvg" preserveAspectRatio="none">
       <path id="tutMaskPath" fill="rgba(4, 8, 18, 0.56)" fill-rule="evenodd" d="" />
     </svg>
-    <div class="tut-ring" id="tutRing"></div>
+    <div class="tut-ring" id="tutRing"><span class="tut-beam-wrap"><span class="tut-beam"></span></span></div>
     <div class="tut-hand" id="tutHand"></div>
     <div class="tut-bubble" id="tutBubble">
-      <div class="tut-stage-tag" id="tutStageTag"></div>
+      <div class="tut-bubble-head">
+        <div class="tut-stage-tag" id="tutStageTag"></div>
+        <button class="tut-skip" id="tutSkip">跳过</button>
+      </div>
       <div class="tut-bubble-text" id="tutBubbleText"></div>
       <button class="tut-next-btn" id="tutNextBtn">继续 →</button>
     </div>
-    <button class="tut-skip" id="tutSkip">跳过</button>
     <div class="tut-dots" id="tutDots">
       <span class="tut-dot" data-idx="0"></span>
       <span class="tut-dot" data-idx="1"></span>
@@ -676,7 +813,7 @@
 
   <!-- Welcome Card -->
   <div class="tut-card" id="tutWelcomeCard">
-    <div class="tut-card-title">🚗 欢迎上车</div>
+    <div class="tut-card-title">欢迎上车</div>
     <div class="tut-card-desc">30 秒带你看懂：<span id="tutCityWelcome">北京</span>晚高峰<b>开车</b>到底有多堵</div>
     <div class="tut-card-actions">
       <button class="tut-btn-primary" id="btnTutStart">开始驾驶</button>
@@ -686,7 +823,7 @@
 
   <!-- License Card -->
   <div class="tut-card" id="tutLicenseCard">
-    <div class="tut-card-title">🎉 新手驾照到手！</div>
+    <div class="tut-card-title">新手驾照到手！</div>
     <div class="tut-card-desc">换成你上班的地方，看看<b>下班开车</b>能逃多远？</div>
     <div class="tut-card-actions">
       <button class="tut-btn-primary" id="btnTutSwitch">换个起点</button>
@@ -750,6 +887,7 @@
       originId: "zgc",
       timeMin: 18 * 60,
       durMin: 60,
+      renderDurMin: 60,
       compare03: true,
       refOpacity: 1.0,
       playingBreath: false,
@@ -847,6 +985,15 @@
           if (t < 0.75) return mix(c1, c2, (t - 0.35) / 0.40);
           return mix(c2, c3, (t - 0.75) / 0.25);
         }
+        vec3 paletteMid(float t) {
+          vec3 c0 = vec3(1.000, 0.965, 0.720);
+          vec3 c1 = vec3(0.984, 0.749, 0.141);
+          vec3 c2 = vec3(0.961, 0.620, 0.043);
+          vec3 c3 = vec3(0.573, 0.251, 0.055);
+          if (t < 0.35) return mix(c0, c1, t / 0.35);
+          if (t < 0.75) return mix(c1, c2, (t - 0.35) / 0.40);
+          return mix(c2, c3, (t - 0.75) / 0.25);
+        }
         vec3 paletteRush(float t) {
           vec3 c0 = vec3(0.996, 0.941, 0.541);
           vec3 c1 = vec3(0.984, 0.573, 0.235);
@@ -887,7 +1034,9 @@
               float secInt = (sA > 40000.0 && sB > 40000.0) ? secEdge
                            : mix(min(sA, secEdge), min(sB, secEdge), u_blend);
               float normT = clamp(secInt / max(300.0, u_maxSec), 0.0, 1.0);
-              vec3 col = mix(paletteFree(normT), paletteRush(normT), u_isRush);
+              vec3 col = u_isRush < 0.5
+                ? mix(paletteFree(normT), paletteMid(normT), u_isRush * 2.0)
+                : mix(paletteMid(normT), paletteRush(normT), (u_isRush - 0.5) * 2.0);
               float rim = smoothstep(u_maxSec - rimBand, u_maxSec - feather * 0.15, secEdge) * mask;
               col += vec3(0.24, 0.28, 0.32) * rim * mix(0.45, 0.95, zoomT);
               float alpha = mask * (0.54 - 0.14 * normT) + rim * mix(0.22, 0.44, zoomT);
@@ -1001,7 +1150,7 @@
         const rushMix = Math.max(0, Math.min(1, (delay - 1.15) / 0.75));
 
         gl.uniform1f(gl.getUniformLocation(program, "u_blend"), frac);
-        gl.uniform1f(gl.getUniformLocation(program, "u_maxSec"), state.durMin * 60.0);
+        gl.uniform1f(gl.getUniformLocation(program, "u_maxSec"), state.renderDurMin * 60.0);
         gl.uniform1f(gl.getUniformLocation(program, "u_gridSize"), gridSize);
         gl.uniform1f(gl.getUniformLocation(program, "u_zoom"), map.getZoom());
         gl.uniform1f(gl.getUniformLocation(program, "u_isRush"), rushMix);
@@ -1096,10 +1245,113 @@
       return getAreaAtHour(origin, h0, durMin) * (1 - f) + getAreaAtHour(origin, h1, durMin) * f;
     }
 
+    // ---- Odometer-style rolling KPI digits ----
+    const Odometer = (() => {
+      const root = document.getElementById("areaVal");
+      let curStr = "";
+
+      function build(str) {
+        if (!root) return;
+        const frag = document.createDocumentFragment();
+        let digitIdx = 0;
+        for (const ch of str) {
+          if (ch >= "0" && ch <= "9") {
+            const col = document.createElement("span");
+            col.className = "odo-col";
+            col.style.setProperty("--i", digitIdx++);
+            const strip = document.createElement("span");
+            strip.className = "odo-strip";
+            for (let n = 0; n <= 9; n++) {
+              const d = document.createElement("span");
+              d.className = "odo-d";
+              d.textContent = String(n);
+              strip.appendChild(d);
+            }
+            strip.style.transition = "none";
+            strip.style.transform = `translateY(${-Number(ch) * 10}%)`;
+            col.appendChild(strip);
+            frag.appendChild(col);
+          } else {
+            const sep = document.createElement("span");
+            sep.className = "odo-sep";
+            sep.textContent = ch;
+            frag.appendChild(sep);
+          }
+        }
+        root.textContent = "";
+        root.appendChild(frag);
+        root.classList.add("odo-ready");
+        curStr = str;
+        requestAnimationFrame(() => {
+          root.querySelectorAll(".odo-strip").forEach(s => { s.style.transition = ""; });
+        });
+      }
+
+      function set(value) {
+        if (!root) return;
+        const str = Math.round(value).toLocaleString("en-US");
+        if (str === curStr) return;
+        root.setAttribute("aria-label", `${str} 平方公里`);
+        if (str.length !== curStr.length) { build(str); return; }
+        let digitIdx = 0;
+        const strips = root.querySelectorAll(".odo-strip");
+        for (const ch of str) {
+          if (ch >= "0" && ch <= "9") {
+            const strip = strips[digitIdx++];
+            if (strip) strip.style.transform = `translateY(${-Number(ch) * 10}%)`;
+          }
+        }
+        curStr = str;
+      }
+
+      function fast(on) {
+        if (!root) return;
+        root.classList.toggle("odo-fast", !!on);
+      }
+
+      return { set, fast };
+    })();
+
+    // Timeline spans 0..23:55 (1435 minutes) across the track.
+    const TL_MAX_MIN = 1435;
+
     function dismissHint() {
       if (hintDismissed) return;
       hintDismissed = true;
       document.getElementById("tlHint").classList.remove("show");
+    }
+
+    let curveYs = [];
+
+    // Catmull-Rom value at a fractional hour — matches the cubic bezier path below.
+    function curveYAt(hour) {
+      const n = curveYs.length;
+      if (!n) return 24;
+      const t = Math.max(0, Math.min(23.9999, hour));
+      const i = Math.floor(t), p = t - i;
+      const y0 = curveYs[Math.max(0, i - 1)];
+      const y1 = curveYs[Math.min(n - 1, i)];
+      const y2 = curveYs[Math.min(n - 1, i + 1)];
+      const y3 = curveYs[Math.min(n - 1, i + 2)];
+      return 0.5 * (
+        2 * y1 +
+        (-y0 + y2) * p +
+        (2 * y0 - 5 * y1 + 4 * y2 - y3) * p * p +
+        (-y0 + 3 * y1 - 3 * y2 + y3) * p * p * p
+      );
+    }
+
+    function updateCurveTracker(hFloat) {
+      const g = document.getElementById("curveTracker");
+      if (!g || !curveYs.length) return;
+      const t = Math.max(0, Math.min(23.999, hFloat));
+      const x = (t / 24) * 240;
+      const y = curveYAt(t);
+      // Undo the SVG's horizontal stretch so the glow dot stays a circle on screen.
+      const svg = document.getElementById("areaCurveSvg");
+      const sx = (svg && svg.clientWidth > 0) ? 240 / svg.clientWidth : 1;
+      g.setAttribute("transform", `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${sx.toFixed(4)},1)`);
+      g.setAttribute("opacity", "1");
     }
 
     function updateAreaCurveSvg() {
@@ -1107,10 +1359,25 @@
       if (!orig) return;
       const vals = orig.areas_24.map(r => r[5]);
       const maxA = Math.max(...vals, 1);
-      const pts = vals.map((v, h) => [(h / 23) * 240, 24 - (v / maxA) * 20]);
-      const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      const ys = vals.map(v => 24 - (v / maxA) * 20);
+      curveYs = ys.concat(ys[0]); // close the day: 24:00 equals 00:00
+      const pts = curveYs.map((y, i) => [(i / 24) * 240, y]);
+      let lineD = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i];
+        const p1 = pts[i], p2 = pts[i + 1];
+        const p3 = pts[i + 2] || p2;
+        const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+        const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+        const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+        const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+        lineD += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+      }
       document.getElementById("curveLine").setAttribute("d", lineD);
+      document.getElementById("curveGlow").setAttribute("d", lineD);
       document.getElementById("curveArea").setAttribute("d", `${lineD} L240,26 L0,26 Z`);
+      const hFloat = (((state.timeMin % 1440) + 1440) % 1440) / 60.0;
+      updateCurveTracker(hFloat);
     }
 
     function pickStoryDests(originId) {
@@ -1154,6 +1421,14 @@
       if (sl) sl.value = d;
       const lbl = document.getElementById("durValLabel");
       if (lbl) lbl.textContent = `${d} 分钟`;
+      updateDurFill();
+    }
+    function updateDurFill() {
+      const sl = document.getElementById("durSlider");
+      const fill = document.getElementById("durFill");
+      if (!sl || !fill) return;
+      const pct = (Number(sl.value) / Number(sl.max || 60)) * 100;
+      fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
     }
 
     let lastTagHour = -1, lastTagOrigin = "";
@@ -1167,7 +1442,23 @@
       const stateTxt = timeStateText(hFloat);
 
       const delay = manifest.diurnal_delay[h0] * (1 - frac) + manifest.diurnal_delay[h1] * frac;
-      document.body.classList.toggle("is-rush", delay >= 1.45);
+      const rushMix = Math.max(0, Math.min(1, (delay - 1.15) / 0.75));
+      document.body.classList.toggle("is-rush", rushMix >= 0.5);
+      // Sync UI --accent with WebGL 3-stage palette: cyan -> golden-amber -> coral-red
+      let ar, ag, ab;
+      if (rushMix <= 0.5) {
+        const k = rushMix * 2;
+        ar = Math.round(56 + (245 - 56) * k);
+        ag = Math.round(189 + (158 - 189) * k);
+        ab = Math.round(248 + (11 - 248) * k);
+      } else {
+        const k = (rushMix - 0.5) * 2;
+        ar = Math.round(245 + (248 - 245) * k);
+        ag = Math.round(158 + (104 - 158) * k);
+        ab = Math.round(11 + (116 - 11) * k);
+      }
+      document.body.style.setProperty("--accent", `rgb(${ar},${ag},${ab})`);
+      document.body.style.setProperty("--accent-soft", `rgba(${ar},${ag},${ab},0.20)`);
 
       if (!skipUrl) {
         const params = new URLSearchParams();
@@ -1197,6 +1488,8 @@
       thumb.style.left = `${pillPct}%`;
       thumb.textContent = `${tStr} 出发`;
       document.getElementById("tlHint").style.left = `${pillPct}%`;
+      document.getElementById("tlFill").style.width = `${rawPct}%`;
+      updateCurveTracker(hFloat);
 
       syncDurSlider(state.durMin);
       document.querySelectorAll(".tl-tick").forEach(el => {
@@ -1228,9 +1521,13 @@
       const orig = originsById[state.originId];
       if (!orig) return;
       const hFloat = (((state.timeMin % 1440) + 1440) % 1440) / 60.0;
-      const areaNow = getAreaKm2(orig, state.timeMin, state.durMin);
-      const areaFree = getAreaAtHour(orig, 3, state.durMin);
-      document.getElementById("areaVal").textContent = Math.round(areaNow).toLocaleString();
+      const durNow = state.renderDurMin;
+      const areaNow = getAreaKm2(orig, state.timeMin, durNow);
+      const areaFree = getAreaAtHour(orig, 3, durNow);
+      Odometer.set(areaNow);
+
+      // While a freshly-picked origin grows from 0, keep the story copy steady.
+      if (originGrow) return;
 
       const storyEl = document.getElementById("heroStory");
       const subEl = document.getElementById("heroSub");
@@ -1254,17 +1551,20 @@
     let durRaf = null;
     function animateDurationTo(targetDur) {
       cancelAnimationFrame(durRaf);
+      cancelOriginGrow();
       const startDur = state.durMin;
       if (Math.abs(targetDur - startDur) < 0.5) {
         tutNotify("dur-set");
         return;
       }
+      Odometer.fast(true);
       const t0 = performance.now();
       const DUR_MS = 380;
       function step(now) {
         const p = Math.min(1, (now - t0) / DUR_MS);
         const eased = 1 - Math.pow(1 - p, 2.5);
         state.durMin = startDur + (targetDur - startDur) * eased;
+        state.renderDurMin = state.durMin;
         document.getElementById("heroDur").textContent = `${Math.round(state.durMin)} 分钟`;
         highlightDurChip(targetDur);
         updateKpiNumbers();
@@ -1273,12 +1573,57 @@
           durRaf = requestAnimationFrame(step);
         } else {
           state.durMin = targetDur;
+          state.renderDurMin = targetDur;
+          Odometer.fast(false);
           updateDestTags();
           refreshScene(false, false);
           tutNotify("dur-set");
         }
       }
       durRaf = requestAnimationFrame(step);
+    }
+
+    // ---- Origin-switch growth: new ring expands from 0 -> current duration ----
+    let originGrow = null;
+    function cancelOriginGrow(commitToTarget = true) {
+      if (!originGrow) return;
+      cancelAnimationFrame(originGrow.raf);
+      originGrow = null;
+      if (commitToTarget) state.renderDurMin = state.durMin;
+      Odometer.fast(false);
+    }
+    // Call after refreshScene() has uploaded the new origin's field textures.
+    function animateOriginGrow(grow) {
+      const target = state.durMin;
+      if (reducedMotion || target < 1) {
+        state.renderDurMin = target;
+        originGrow = null;
+        Odometer.fast(false);
+        updateKpiNumbers();
+        glRenderer.draw();
+        return;
+      }
+      Odometer.fast(true);
+      const t0 = performance.now();
+      const DUR_MS = 500;
+      function step(now) {
+        if (originGrow !== grow) return;
+        const p = Math.max(0, Math.min(1, (now - t0) / DUR_MS));
+        const eased = 1 - Math.pow(1 - p, 3); // easeOutCubic
+        state.renderDurMin = target * eased;
+        updateKpiNumbers();
+        glRenderer.draw();
+        if (p < 1) {
+          grow.raf = requestAnimationFrame(step);
+        } else {
+          state.renderDurMin = target;
+          originGrow = null;
+          Odometer.fast(false);
+          updateKpiNumbers();
+          glRenderer.draw();
+        }
+      }
+      grow.raf = requestAnimationFrame(step);
     }
 
     // ---- 24h Breathing Animation (supports 1-cycle auto-stop during Tutorial Step 3) ----
@@ -1294,11 +1639,14 @@
       cancelAnimationFrame(breathRaf);
       state.playingBreath = false;
       setPlayIcon(false);
+      Odometer.fast(false);
       refreshScene(false, false);
     }
     function toggleBreath() {
       dismissHint();
       if (state.playingBreath) { stopBreath(); return; }
+      cancelOriginGrow();
+      Odometer.fast(true);
       preloadOriginAll24(state.originId);
       state.playingBreath = true;
       state.refOpacity = 1.0;
@@ -1328,25 +1676,56 @@
     // ---- Timeline direct pointer scrub ----
     function bindTimelineScrub() {
       const track = document.getElementById("tlTrack");
+      const thumb = document.getElementById("tlThumb");
       let dragging = false;
+      let activePointer = null;
+
       function updateFromClientX(cx) {
         const rect = track.getBoundingClientRect();
+        if (!rect.width) return;
         const frac = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
-        state.timeMin = Math.round((frac * 1435) / 5) * 5;
+        state.timeMin = Math.round((frac * TL_MAX_MIN) / 5) * 5;
         refreshScene(false, true);
       }
-      track.addEventListener("pointerdown", e => {
-        stopBreath(); dismissHint();
-        dragging = true;
-        track.setPointerCapture(e.pointerId);
-        updateFromClientX(e.clientX);
-      });
-      track.addEventListener("pointermove", e => { if (dragging) updateFromClientX(e.clientX); });
-      track.addEventListener("pointerup", () => {
+      function endDrag() {
         if (!dragging) return;
         dragging = false;
+        thumb.classList.remove("dragging");
+        if (activePointer !== null && track.hasPointerCapture && track.hasPointerCapture(activePointer)) {
+          try { track.releasePointerCapture(activePointer); } catch {}
+        }
+        activePointer = null;
+        Odometer.fast(false);
         refreshScene(false, false);
         tutNotify("time-release");
+      }
+      track.addEventListener("pointerdown", e => {
+        if (e.button !== undefined && e.button !== 0) return;
+        if (e.isPrimary === false) return;
+        e.preventDefault();
+        stopBreath(); dismissHint();
+        cancelOriginGrow();
+        Odometer.fast(true);
+        dragging = true;
+        activePointer = e.pointerId;
+        thumb.classList.add("dragging");
+        // Some WebViews throw if capture is requested on an inactive pointer.
+        try { track.setPointerCapture(e.pointerId); } catch {}
+        updateFromClientX(e.clientX);
+      });
+      // Listen on window so the drag survives the pointer leaving the narrow track.
+      window.addEventListener("pointermove", e => {
+        if (!dragging || (activePointer !== null && e.pointerId !== activePointer)) return;
+        e.preventDefault();
+        updateFromClientX(e.clientX);
+      }, { passive: false });
+      window.addEventListener("pointerup", e => {
+        if (!dragging || (activePointer !== null && e.pointerId !== activePointer)) return;
+        endDrag();
+      });
+      window.addEventListener("pointercancel", e => {
+        if (!dragging || (activePointer !== null && e.pointerId !== activePointer)) return;
+        endDrag();
       });
     }
 
@@ -1379,27 +1758,17 @@
       const orig = originsById[state.originId];
       const a18 = Math.round(getAreaAtHour(orig, 18, 60));
       const aNow = Math.round(getAreaKm2(orig, state.timeMin, 60));
+      const aAtDur = Math.round(getAreaKm2(orig, state.timeMin, Math.max(1, state.durMin)));
       const ratioRaw = aNow / Math.max(1, a18);
       const ratioTxt = ratioRaw >= 2.0 ? `<b>${Math.round(ratioRaw)} 倍</b>的地盘` : `多出 <b>${Math.max(1, Math.round((ratioRaw - 1) * 100))}%</b> 的地盘`;
       const shrink = Math.max(1, Math.round((1 - a18 / Math.max(1, aNow)) * 100));
 
-      // Nearest unreached destination at 18:00 for 15 min
-      const destIds = pickStoryDests(state.originId);
-      let nearestName = "附近商圈";
-      let bestT = 999;
-      destIds.forEach(did => {
-        const t = orig.to_landmarks[did] ? orig.to_landmarks[did][18] : null;
-        if (t === null || t > 15) {
-          const score = t !== null ? t : 70;
-          if (score < bestT) { bestT = score; nearestName = originsById[did].name; }
-        }
-      });
       return {
         origin: orig.name,
         city: manifest.city_name,
-        nearestUnreached: nearestName,
         area1800: a18.toLocaleString(),
         areaNow: aNow.toLocaleString(),
+        areaAtDur: aAtDur.toLocaleString(),
         ratioTxt,
         shrink
       };
@@ -1434,7 +1803,7 @@
           if (s.durMin > 28) return "拉过头啦，先退回 15 分钟左右看看 ←";
           return null;
         },
-        reward: c => `开车 ${Math.round(state.durMin)} 分钟……连<b>${c.nearestUnreached}</b>都够呛 😅`,
+        reward: c => `晚高峰开车 ${Math.round(state.durMin)} 分钟，可覆盖约 <b>${c.areaAtDur} km²</b>`,
         nextLabel: "再试 1 小时 →"
       },
       {
@@ -1452,13 +1821,13 @@
         text: () => `换个时间，如果<b>凌晨 3 点开车出发</b>呢？<br><b>${isTouchDevice ? "按住往左滑" : "按住往左拖"}</b> ←`,
         pass: (s, evt) => evt === "time-release" && (s.timeMin / 60.0) < 5.0,
         hint: (s, evt) => (evt === "time-release" && (s.timeMin / 60.0) >= 5.0) ? "往左，凌晨在左边哦 ←" : null,
-        reward: c => `同样<b>开 1 小时车</b>，凌晨能跑出 ${c.ratioTxt}<br>晚高峰的堵车，吃掉了 <b>${c.shrink}%</b> 🚗`,
+        reward: c => `同样<b>开 1 小时车</b>，凌晨能跑出 ${c.ratioTxt}<br>晚高峰的堵车，吃掉了 <b>${c.shrink}%</b>`,
         nextLabel: "看最后一招 →"
       },
       {
         id: "play", dot: 2, stage: "第 3 关 · 放大招", target: "#btnBreath", hand: "tap", strongRing: true,
         zoomEnter: [9.1, 8.4],
-        text: c => `最后一招：看${c.city}马路<b>一整天的呼吸</b> ▶`,
+        text: c => `最后一招：看${c.city}马路<b>一整天的呼吸</b>`,
         pass: (s, evt) => evt === "play-start",
         releaseMaskOnPass: true
       }
@@ -1604,6 +1973,10 @@
 
       if (step.zoomEnter) focusTutCamera(step.zoomEnter[0], step.zoomEnter[1]);
       requestAnimationFrame(() => positionSpotlight(step));
+      // Re-measure once text has wrapped / the dock has reflowed (viewport switches, mobile WebViews).
+      setTimeout(() => {
+        if (tutState.active && !tutState.inReward && tutState.stepId === step.id) positionSpotlight(step);
+      }, 180);
       resetIdleTimer(step);
     }
 
@@ -1629,12 +2002,87 @@
       document.getElementById("tutWelcomeCard").classList.add("open");
     }
 
+    function fireConfetti() {
+      if (reducedMotion) return;
+      const card = document.getElementById("tutLicenseCard");
+      if (!card) return;
+      const canvas = document.createElement("canvas");
+      canvas.className = "confetti-canvas";
+      document.body.appendChild(canvas);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth, h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { canvas.remove(); return; }
+      ctx.scale(dpr, dpr);
+
+      const r = card.getBoundingClientRect();
+      const colors = ["#38bdf8", "#fbbf24", "#f8fafc", "#fb7185", "#a78bfa"];
+      const parts = [];
+      for (let i = 0; i < 64; i++) {
+        let x, y, ang;
+        if (i % 3 === 0) {
+          x = r.left + Math.random() * r.width;
+          y = r.top + 4;
+          ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
+        } else {
+          const left = i % 2 === 0;
+          x = left ? r.left : r.right;
+          y = r.top + Math.random() * r.height * 0.55;
+          ang = (left ? 0 : Math.PI) + (Math.random() - 0.5) * 0.9 - 0.7;
+        }
+        const sp = 150 + Math.random() * 190;
+        parts.push({
+          x, y,
+          vx: Math.cos(ang) * sp,
+          vy: Math.sin(ang) * sp,
+          w: 3 + Math.random() * 4,
+          h: 2 + Math.random() * 5,
+          rot: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 10,
+          color: colors[(Math.random() * colors.length) | 0],
+          max: 0.9 + Math.random() * 0.55
+        });
+      }
+      const t0 = performance.now();
+      let last = t0;
+      function frame(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const elapsed = (now - t0) / 1000;
+        ctx.clearRect(0, 0, w, h);
+        let alive = 0;
+        for (const p of parts) {
+          if (elapsed > p.max) continue;
+          alive++;
+          p.vy += 520 * dt;
+          p.vx *= 1 - 1.6 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vr * dt;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - elapsed / p.max);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        if (alive > 0 && elapsed < 1.6) requestAnimationFrame(frame);
+        else canvas.remove();
+      }
+      requestAnimationFrame(frame);
+    }
+
     function showLicenseCard() {
       hideSpotlightVisuals();
       tutState.stepId = "license";
       tutState.waitingPlayEnd = false;
       document.getElementById("scrim").classList.add("open");
       document.getElementById("tutLicenseCard").classList.add("open");
+      // Let the card settle, then fire a one-shot 1.5s confetti burst (never blocks clicks).
+      setTimeout(fireConfetti, 140);
     }
 
     function endTutorial(markDone = true) {
@@ -1647,19 +2095,45 @@
       tutState.stepId = null;
       tutState.waitingPlayEnd = false;
       if (state.durMin < 5) {
+        cancelOriginGrow(false);
         state.durMin = 60;
+        state.renderDurMin = 60;
         refreshScene(false, true);
         focusTutCamera(10.0, 9.3);
       }
       if (markDone) safeSetStorage(TUT_KEY, "done");
     }
 
-    function startTutorial(resetToDefault = false) {
+    async function startTutorial(resetToDefault = false) {
       closeOverlays();
       stopBreath();
+      // The tutorial always starts from Beijing · Zhongguancun so copy and camera are predictable.
+      if (state.cityId !== "bj") {
+        try {
+          await loadCity("bj", "zgc", true);
+        } catch (err) {
+          console.warn("教程起点切换失败", err);
+        }
+      } else if (state.originId !== "zgc") {
+        state.originId = "zgc";
+        state.refOpacity = 1.0;
+        updateAreaCurveSvg();
+        preloadOriginAll24("zgc");
+        await refreshScene(true);
+      }
+      if (state.originId !== "zgc" && originsById["zgc"]) {
+        // Honor Zhongguancun even if the manifest default was something else.
+        state.originId = "zgc";
+        state.refOpacity = 1.0;
+        updateAreaCurveSvg();
+        preloadOriginAll24("zgc");
+        await refreshScene(true);
+      }
       // Start at 18:00 with 0 minutes so the player grows the circle from 0 -> 15 -> 60 min
+      cancelOriginGrow(false);
       state.timeMin = 18 * 60;
       state.durMin = 0;
+      state.renderDurMin = 0;
       state.compare03 = true;
       refreshScene(false, true);
       preloadOriginAll24(state.originId);
@@ -1725,10 +2199,16 @@
       requestAnimationFrame(() => positionSpotlight(step));
     }
 
+    let tutResizeTimer = null;
     window.addEventListener("resize", () => {
-      if (tutState.active && !tutState.inReward && tutState.stepIdx >= 0 && TUT_STEPS[tutState.stepIdx]) {
-        positionSpotlight(TUT_STEPS[tutState.stepIdx]);
-      }
+      const reposition = () => {
+        if (tutState.active && !tutState.inReward && tutState.stepIdx >= 0 && TUT_STEPS[tutState.stepIdx]) {
+          positionSpotlight(TUT_STEPS[tutState.stepIdx]);
+        }
+      };
+      reposition();
+      clearTimeout(tutResizeTimer);
+      tutResizeTimer = setTimeout(reposition, 220);
     });
 
     // ---- Drawer & Modals ----
@@ -1771,12 +2251,25 @@
 
     function selectOrigin(id, fly = true) {
       if (!originsById[id]) return;
+      cancelOriginGrow(false);
       state.originId = id;
       state.refOpacity = 1.0;
       document.getElementById("heroStory").classList.remove("dim");
       updateAreaCurveSvg();
       preloadOriginAll24(id);
-      refreshScene(fly);
+      // Hold the ring at 0 until the new origin's field textures are in, then grow.
+      const grow = { raf: 0 };
+      originGrow = grow;
+      state.renderDurMin = 0;
+      refreshScene(fly).then(() => {
+        if (originGrow === grow) animateOriginGrow(grow);
+      }).catch(() => {
+        if (originGrow !== grow) return;
+        originGrow = null;
+        state.renderDurMin = state.durMin;
+        Odometer.fast(false);
+        updateKpiNumbers();
+      });
     }
 
     function rebuildLandmarkMarkers() {
@@ -1818,6 +2311,7 @@
     }
 
     async function loadCity(cityId, requestedOriginId = null, fly = true) {
+      cancelOriginGrow();
       const cInfo = citiesById[cityId] || citiesById[citiesIndex.default_city];
       state.cityId = cInfo.id;
       state.cityFolder = cInfo.folder;
@@ -1870,7 +2364,7 @@
       }
       if (sp.get("d")) {
         const d = parseInt(sp.get("d"), 10);
-        if (!isNaN(d) && d >= 5 && d <= 60) state.durMin = d;
+        if (!isNaN(d) && d >= 5 && d <= 60) { state.durMin = d; state.renderDurMin = d; }
       }
       if (sp.get("cmp") === "0") state.compare03 = false;
 
@@ -1878,6 +2372,7 @@
       await loadCity(reqCity, reqFrom, false);
 
       bindTimelineScrub();
+      updateDurFill();
       document.getElementById("btnOrigin").onclick = openDrawer;
       document.getElementById("btnAbout").onclick = openAbout;
       document.getElementById("btnCloseAbout").onclick = closeOverlays;
@@ -1912,21 +2407,51 @@
       };
 
       const durSl = document.getElementById("durSlider");
+      let durChaseRaf = 0;
+      function kickDurChase() {
+        if (durChaseRaf) return;
+        function step() {
+          if (originGrow) { durChaseRaf = 0; return; }
+          const diff = state.durMin - state.renderDurMin;
+          if (reducedMotion || Math.abs(diff) < 0.08) {
+            state.renderDurMin = state.durMin;
+            durChaseRaf = 0;
+            updateKpiNumbers();
+            glRenderer.draw();
+            return;
+          }
+          state.renderDurMin += diff * 0.28;
+          updateKpiNumbers();
+          glRenderer.draw();
+          durChaseRaf = requestAnimationFrame(step);
+        }
+        durChaseRaf = requestAnimationFrame(step);
+      }
       durSl.oninput = e => {
+        cancelOriginGrow(false);
         state.durMin = Number(e.target.value);
-        document.getElementById("durValLabel").textContent = `${state.durMin} 分钟`;
-        document.getElementById("heroDur").textContent = `${state.durMin} 分钟`;
-        updateKpiNumbers();
-        glRenderer.draw();
+        Odometer.fast(true);
+        const rDur = Math.round(state.durMin);
+        document.getElementById("durValLabel").textContent = `${rDur} 分钟`;
+        document.getElementById("heroDur").textContent = `${rDur} 分钟`;
+        updateDurFill();
+        kickDurChase();
       };
       durSl.onchange = () => {
+        state.durMin = Math.round(state.durMin);
+        durSl.value = state.durMin;
+        updateDurFill();
+        Odometer.fast(false);
+        kickDurChase();
         updateDestTags();
         refreshScene(false, false);
         tutNotify("dur-release");
       };
+      durSl.addEventListener("pointerup", () => Odometer.fast(false));
+      durSl.addEventListener("pointercancel", () => Odometer.fast(false));
       document.querySelectorAll(".tl-tick").forEach(el => {
         el.onclick = () => {
-          stopBreath(); dismissHint();
+          stopBreath(); dismissHint(); cancelOriginGrow();
           state.timeMin = Number(el.dataset.h) * 60;
           refreshScene(false);
         };
@@ -1954,7 +2479,10 @@
         animateEnable: true
       });
 
-      const syncDraw = () => glRenderer.draw();
+      const syncDraw = () => {
+        glRenderer.draw();
+        updateCurveTracker((((state.timeMin % 1440) + 1440) % 1440) / 60.0);
+      };
       map.on("mapmove", syncDraw);
       map.on("zoomchange", syncDraw);
       map.on("moveend", syncDraw);
