@@ -2246,7 +2246,7 @@
       setMapLocked(false);
       document.getElementById("tutLayer").classList.remove("open");
       document.getElementById("tutRing").classList.remove("show", "strong");
-      document.getElementById("tutHand").classList.remove("show", "anim-tap", "anim-drag");
+      document.getElementById("tutHand").className = "tut-hand";
       document.getElementById("tutBubble").classList.remove("show", "interactive");
       document.getElementById("tutNextBtn").classList.remove("show");
       document.getElementById("tutSkip").classList.remove("show");
@@ -2442,8 +2442,8 @@
 
       tutState.inReward = true;
       clearActiveTarget();
-      document.getElementById("tutHand").classList.remove("show");
-      document.getElementById("tutRing").classList.remove("show");
+      document.getElementById("tutHand").className = "tut-hand";
+      document.getElementById("tutRing").classList.remove("show", "strong");
       if (step.zoomReward) focusTutCamera(step.zoomReward[0], step.zoomReward[1]);
       triggerRewardPop();
 
