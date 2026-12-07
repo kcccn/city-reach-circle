@@ -131,7 +131,9 @@
     }
     .range-shell {
       position: relative; flex: 1; min-width: 80px;
-      display: flex; align-items: center; height: 22px;
+      display: flex; align-items: center; height: 32px;
+      touch-action: none; cursor: pointer;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     }
     .range-rail {
       position: absolute; left: 0; right: 0; top: 50%;
@@ -149,36 +151,16 @@
       background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
       opacity: 0.55; animation: railSheen 2.6s linear infinite;
     }
-    .dur-range {
-      -webkit-appearance: none; appearance: none;
-      position: relative; z-index: 1;
-      width: 100%; min-width: 80px; height: 22px; margin: 0;
-      border-radius: 99px; background: transparent; outline: none; cursor: pointer;
-    }
-    .dur-range::-webkit-slider-runnable-track { background: transparent; height: 22px; }
-    .dur-range::-webkit-slider-thumb {
-      -webkit-appearance: none; appearance: none;
+    .dur-thumb {
+      position: absolute; top: 50%; left: 100%;
       width: 16px; height: 16px; border-radius: 50%;
-      margin-top: 3px;
-      background: #f8fafc;
+      transform: translate(-50%, -50%);
+      background: #f8fafc; pointer-events: none;
       box-shadow: 0 0 0 2.5px var(--accent), 0 2px 10px rgba(0, 0, 0, 0.5);
-      cursor: pointer;
       transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
     }
-    .dur-range:active::-webkit-slider-thumb {
-      transform: scale(1.22);
-      box-shadow: 0 0 0 2.5px var(--accent), 0 4px 16px rgba(0, 0, 0, 0.55), 0 0 16px var(--accent);
-    }
-    .dur-range::-moz-range-track { background: transparent; height: 22px; }
-    .dur-range::-moz-range-thumb {
-      width: 16px; height: 16px; border-radius: 50%; border: none;
-      background: #f8fafc;
-      box-shadow: 0 0 0 2.5px var(--accent), 0 2px 10px rgba(0, 0, 0, 0.5);
-      cursor: pointer;
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
-    }
-    .dur-range:active::-moz-range-thumb {
-      transform: scale(1.22);
+    .dur-thumb.dragging {
+      transform: translate(-50%, -50%) scale(1.22);
       box-shadow: 0 0 0 2.5px var(--accent), 0 4px 16px rgba(0, 0, 0, 0.55), 0 0 16px var(--accent);
     }
 
@@ -767,9 +749,9 @@
     <div class="dock-top-row">
       <div class="dur-slider-wrap" id="durSliderWrap">
         <span class="dur-label">开多久<strong id="durValLabel">60 分钟</strong></span>
-        <div class="range-shell">
+        <div class="range-shell" id="durSlider">
           <div class="range-rail"><span class="range-fill" id="durFill"></span></div>
-          <input type="range" class="dur-range" id="durSlider" min="0" max="60" step="0.2" value="60" />
+          <div class="dur-thumb" id="durThumb"></div>
         </div>
       </div>
       <div class="tl-ticks">
@@ -1532,19 +1514,17 @@
     }
 
     function syncDurSlider(durVal) {
-      const d = Math.round(durVal);
-      const sl = document.getElementById("durSlider");
-      if (sl) sl.value = d;
+      const d = Math.max(0, Math.min(60, durVal));
       const lbl = document.getElementById("durValLabel");
-      if (lbl) lbl.textContent = `${d} 分钟`;
-      updateDurFill();
+      if (lbl) lbl.textContent = `${Math.round(d)} 分钟`;
+      updateDurFill(d);
     }
-    function updateDurFill() {
-      const sl = document.getElementById("durSlider");
+    function updateDurFill(durVal = state.durMin) {
       const fill = document.getElementById("durFill");
-      if (!sl || !fill) return;
-      const pct = (Number(sl.value) / Number(sl.max || 60)) * 100;
-      fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      const thumb = document.getElementById("durThumb");
+      const pct = Math.max(0, Math.min(100, (durVal / 60) * 100));
+      if (fill) fill.style.width = `${pct}%`;
+      if (thumb) thumb.style.left = `${pct}%`;
     }
 
     let lastTagHour = -1, lastTagOrigin = "";
@@ -3366,49 +3346,106 @@
         }
       };
 
-      const durSl = document.getElementById("durSlider");
-      let durChaseRaf = 0;
-      function kickDurChase() {
-        if (durChaseRaf) return;
-        function step() {
-          if (originGrow) { durChaseRaf = 0; return; }
-          const diff = state.durMin - state.renderDurMin;
-          if (reducedMotion || Math.abs(diff) < 0.08) {
-            state.renderDurMin = state.durMin;
-            durChaseRaf = 0;
-            updateKpiNumbers();
-            glRenderer.draw();
-            return;
-          }
-          state.renderDurMin += diff * 0.28;
-          updateKpiNumbers();
-          glRenderer.draw();
-          durChaseRaf = requestAnimationFrame(step);
-        }
-        durChaseRaf = requestAnimationFrame(step);
+      // ---- Duration direct pointer scrub (unified with timeline scrub: smooth click glide + 1:1 drag) ----
+      const durTrack = document.getElementById("durSlider");
+      const durThumb = document.getElementById("durThumb");
+      let durAnimRaf = 0;
+      function cancelDurAnim() {
+        if (durAnimRaf) { cancelAnimationFrame(durAnimRaf); durAnimRaf = 0; }
       }
-      durSl.oninput = e => {
-        cancelOriginGrow(false);
-        state.durMin = Number(e.target.value);
-        Odometer.fast(true);
-        const rDur = Math.round(state.durMin);
+      function applyDurLive(val) {
+        const d = Math.max(0, Math.min(60, val));
+        state.durMin = d;
+        state.renderDurMin = d;
+        const rDur = Math.round(d);
         document.getElementById("durValLabel").textContent = `${rDur} 分钟`;
         document.getElementById("heroDur").textContent = `${rDur} 分钟`;
-        updateDurFill();
-        kickDurChase();
-      };
-      durSl.onchange = () => {
-        state.durMin = Math.round(state.durMin);
-        durSl.value = state.durMin;
-        updateDurFill();
+        updateDurFill(d);
+        updateKpiNumbers();
+        glRenderer.draw();
+      }
+      function commitDurFinal() {
+        const snapped = Math.round(state.durMin);
+        applyDurLive(snapped);
         Odometer.fast(false);
-        kickDurChase();
         updateDestTags();
         refreshScene(false, false);
         tutNotify("dur-release");
-      };
-      durSl.addEventListener("pointerup", () => Odometer.fast(false));
-      durSl.addEventListener("pointercancel", () => Odometer.fast(false));
+      }
+      function animateDurTo(targetDur) {
+        cancelDurAnim();
+        const dst = Math.max(0, Math.min(60, Math.round(targetDur)));
+        const src = state.durMin;
+        const diff = dst - src;
+        if (Math.abs(diff) < 0.5) { commitDurFinal(); return; }
+        const durMs = Math.max(200, Math.min(440, 160 + Math.abs(diff) * 4.5));
+        const t0 = performance.now();
+        Odometer.fast(true);
+        function tick(now) {
+          const p = Math.min(1, (now - t0) / durMs);
+          const eased = 1 - Math.pow(1 - p, 3);
+          applyDurLive(src + diff * eased);
+          if (p < 1) {
+            durAnimRaf = requestAnimationFrame(tick);
+          } else {
+            durAnimRaf = 0;
+            commitDurFinal();
+          }
+        }
+        durAnimRaf = requestAnimationFrame(tick);
+      }
+      {
+        let dragging = false, moved = false, downX = 0, activePointer = null;
+        const clientXToDur = (cx) => {
+          const rect = durTrack.getBoundingClientRect();
+          if (!rect.width) return state.durMin;
+          const frac = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+          return frac * 60;
+        };
+        const endDurDrag = () => {
+          if (!dragging) return;
+          const wasMoved = moved;
+          dragging = false;
+          moved = false;
+          if (durThumb) durThumb.classList.remove("dragging");
+          if (activePointer !== null && durTrack.hasPointerCapture && durTrack.hasPointerCapture(activePointer)) {
+            try { durTrack.releasePointerCapture(activePointer); } catch {}
+          }
+          activePointer = null;
+          if (wasMoved) commitDurFinal();
+        };
+        durTrack.addEventListener("pointerdown", e => {
+          if (e.button !== undefined && e.button !== 0) return;
+          if (e.isPrimary === false) return;
+          e.preventDefault();
+          cancelOriginGrow(false);
+          dragging = true;
+          moved = false;
+          downX = e.clientX;
+          activePointer = e.pointerId;
+          if (durThumb) durThumb.classList.add("dragging");
+          try { durTrack.setPointerCapture(e.pointerId); } catch {}
+          animateDurTo(clientXToDur(e.clientX));
+        });
+        window.addEventListener("pointermove", e => {
+          if (!dragging || (activePointer !== null && e.pointerId !== activePointer)) return;
+          e.preventDefault();
+          if (!moved && Math.abs(e.clientX - downX) > 4) {
+            moved = true;
+            cancelDurAnim();
+            Odometer.fast(true);
+          }
+          if (moved) applyDurLive(clientXToDur(e.clientX));
+        }, { passive: false });
+        window.addEventListener("pointerup", e => {
+          if (!dragging || (activePointer !== null && e.pointerId !== activePointer)) return;
+          endDurDrag();
+        });
+        window.addEventListener("pointercancel", e => {
+          if (!dragging || (activePointer !== null && e.pointerId !== activePointer)) return;
+          endDurDrag();
+        });
+      }
       document.querySelectorAll(".tl-tick").forEach(el => {
         el.onclick = () => {
           stopBreath(); dismissHint(); cancelOriginGrow();
