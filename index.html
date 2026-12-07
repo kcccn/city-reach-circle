@@ -1779,8 +1779,9 @@
 
     // ---- Origin-switch growth: new ring expands from 0 -> current duration ----
     let originGrow = null;
-    function cancelOriginGrow(commitToTarget = true) {
+    function cancelOriginGrow(commitToTarget = true, keepPending = false) {
       if (!originGrow) return;
+      if (keepPending && !originGrow.started) return;
       cancelAnimationFrame(originGrow.raf);
       originGrow = null;
       if (commitToTarget) state.renderDurMin = state.durMin;
@@ -1788,6 +1789,7 @@
     }
     // Call after refreshScene() has uploaded the new origin's field textures.
     function animateOriginGrow(grow) {
+      grow.started = true;
       const target = state.durMin;
       if (reducedMotion || target < 1) {
         state.renderDurMin = target;
@@ -1949,7 +1951,7 @@
         if (e.isPrimary === false) return;
         e.preventDefault();
         stopBreath(); dismissHint();
-        cancelOriginGrow();
+        cancelOriginGrow(true, true);
         dragging = true;
         moved = false;
         downX = e.clientX;
@@ -2510,7 +2512,7 @@
       document.getElementById("heroStory").classList.remove("dim");
       updateAreaCurveSvg();
       preloadOriginAll24(id);
-      const grow = { raf: 0 };
+      const grow = { raf: 0, started: false };
       originGrow = grow;
       const cached = imgCache.has(`${state.cityId}/${id}_03`);
       if (cached) {
@@ -3493,7 +3495,7 @@
           if (e.button !== undefined && e.button !== 0) return;
           if (e.isPrimary === false) return;
           e.preventDefault();
-          cancelOriginGrow(false);
+          cancelOriginGrow(false, true);
           dragging = true;
           moved = false;
           downX = e.clientX;
@@ -3523,7 +3525,7 @@
       }
       document.querySelectorAll(".tl-tick").forEach(el => {
         el.onclick = () => {
-          stopBreath(); dismissHint(); cancelOriginGrow();
+          stopBreath(); dismissHint(); cancelOriginGrow(true, true);
           animateTimeTo(Number(el.dataset.h) * 60, () => tutNotify("time-release"));
         };
       });
