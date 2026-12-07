@@ -32,6 +32,10 @@
       background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
       -webkit-font-smoothing: antialiased;
+      user-select: none; -webkit-user-select: none; caret-color: transparent;
+    }
+    input, textarea {
+      user-select: text; -webkit-user-select: text; caret-color: var(--accent);
     }
     #map { position: absolute; inset: 0; width: 100%; height: 100%; }
     #glOverlay {
