@@ -413,6 +413,32 @@
       border: none; background: rgba(255, 255, 255, 0.1); color: var(--text);
       font-size: 13.5px; font-weight: 600; cursor: pointer;
     }
+    .share-modal {
+      width: min(390px, calc(100vw - 28px));
+      max-height: calc(100dvh - 28px);
+      display: flex; flex-direction: column;
+      padding: 14px 16px 16px;
+    }
+    .share-preview-wrap {
+      position: relative; flex: 1 1 auto; min-height: 220px;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; border-radius: 14px;
+      background: rgba(4, 8, 18, 0.55);
+    }
+    #sharePreviewImg {
+      max-width: 100%; max-height: min(68dvh, 620px);
+      width: auto; height: auto; border-radius: 12px;
+      display: none; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      -webkit-touch-callout: default;
+    }
+    #sharePreviewImg.ready { display: block; }
+    .share-loading {
+      font-size: 13px; color: var(--muted); padding: 40px 0;
+    }
+    .share-hint {
+      text-align: center; font-size: 11.5px; color: var(--muted);
+      margin-top: 10px;
+    }
 
     .toast {
       position: fixed; top: 22px; left: 50%; transform: translateX(-50%) translateY(-14px);
@@ -786,6 +812,20 @@
     <div class="modal-btn-row">
       <button class="modal-close" id="btnReplayTut" style="background:var(--accent-soft);color:var(--accent)">重玩上车教程</button>
       <button class="modal-close" id="btnCloseAbout">知道了</button>
+    </div>
+  </div>
+
+  <!-- Share Poster modal -->
+  <div class="modal share-modal" id="shareModal">
+    <div class="share-preview-wrap">
+      <img id="sharePreviewImg" alt="驾车等时圈分享海报" />
+      <div class="share-loading" id="shareLoading">正在生成高清分享图…</div>
+    </div>
+    <div class="share-hint">长按图片可直接保存或转发</div>
+    <div class="modal-btn-row">
+      <button class="modal-close" id="btnDownloadShare" style="background:var(--accent-soft);color:var(--accent)">保存图片</button>
+      <button class="modal-close" id="btnCopyShareUrl">复制链接</button>
+      <button class="modal-close" id="btnCloseShare" style="flex:0.65">关闭</button>
     </div>
   </div>
 
@@ -2304,6 +2344,7 @@
       document.getElementById("scrim").classList.remove("open");
       document.getElementById("originDrawer").classList.remove("open");
       document.getElementById("aboutModal").classList.remove("open");
+      document.getElementById("shareModal").classList.remove("open");
     }
     function openDrawer() {
       closeOverlays();
@@ -2385,17 +2426,702 @@
       setTimeout(() => t.classList.remove("show"), 1800);
     }
 
-    async function doShare() {
-      const orig = originsById[state.originId];
-      const title = `${manifest.city_name} · ${orig.name} ${fmtTimeMin(state.timeMin)} 开 ${Math.round(state.durMin)} 分钟能到哪`;
-      if (navigator.share) {
-        try { await navigator.share({ title, url: location.href }); return; } catch {}
+    // =========================================================================
+    // Zero-Dependency ISO 18004 QR Encoder (Byte Mode, EC Level M, V1..V10)
+    // =========================================================================
+    const QREncoder = (() => {
+      const GF_EXP = new Uint8Array(512);
+      const GF_LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        GF_EXP[i] = x;
+        GF_LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
       }
+      for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+      const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+
+      function rsEncode(data, ecLen) {
+        let poly = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const nxt = new Array(poly.length + 1).fill(0);
+          const a = GF_EXP[i];
+          for (let j = 0; j < poly.length; j++) {
+            nxt[j] ^= poly[j];
+            nxt[j + 1] ^= gfMul(poly[j], a);
+          }
+          poly = nxt;
+        }
+        const res = data.concat(new Array(ecLen).fill(0));
+        for (let i = 0; i < data.length; i++) {
+          const coef = res[i];
+          if (coef !== 0) {
+            for (let j = 1; j < poly.length; j++) res[i + j] ^= gfMul(poly[j], coef);
+          }
+        }
+        return res.slice(data.length);
+      }
+
+      // [ecLen, b1, d1, b2, d2, alignCoords] for EC Level M (indicator 00)
+      const VER_M = {
+        1:  [10, 1, 16, 0, 0,  []],
+        2:  [16, 1, 28, 0, 0,  [6, 18]],
+        3:  [26, 1, 44, 0, 0,  [6, 22]],
+        4:  [18, 2, 32, 0, 0,  [6, 26]],
+        5:  [24, 2, 43, 0, 0,  [6, 30]],
+        6:  [16, 4, 27, 0, 0,  [6, 34]],
+        7:  [18, 4, 31, 0, 0,  [6, 22, 38]],
+        8:  [22, 2, 38, 2, 39, [6, 24, 42]],
+        9:  [22, 3, 36, 2, 37, [6, 26, 46]],
+        10: [26, 4, 43, 1, 44, [6, 28, 50]]
+      };
+
+      function formatBits(mask) {
+        const data = (0b00 << 3) | mask; // EC Level M = 00
+        let rem = data << 10;
+        for (let i = 4; i >= 0; i--) {
+          if (rem & (1 << (i + 10))) rem ^= 0x537 << i;
+        }
+        return ((data << 10) | rem) ^ 0x5412;
+      }
+
+      function versionBits(ver) {
+        let rem = ver << 12;
+        for (let i = 5; i >= 0; i--) {
+          if (rem & (1 << (i + 12))) rem ^= 0x1f25 << i;
+        }
+        return (ver << 12) | rem;
+      }
+
+      function generate(text) {
+        const payload = new TextEncoder().encode(text);
+        let ver = 0;
+        for (let v = 1; v <= 10; v++) {
+          const [, b1, d1, b2, d2] = VER_M[v];
+          const cap = b1 * d1 + b2 * d2;
+          const ccBits = v <= 9 ? 8 : 16;
+          if (4 + ccBits + payload.length * 8 <= cap * 8) { ver = v; break; }
+        }
+        if (!ver) throw new Error("URL too long for QR v10-M");
+
+        const [ecLen, b1, d1, b2, d2, aligns] = VER_M[ver];
+        const totalData = b1 * d1 + b2 * d2;
+        const bits = [];
+        const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+        push(0b0100, 4);
+        push(payload.length, ver <= 9 ? 8 : 16);
+        for (let i = 0; i < payload.length; i++) push(payload[i], 8);
+        push(0, Math.min(4, totalData * 8 - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const codewords = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let v = 0;
+          for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+          codewords.push(v);
+        }
+        for (let pi = 0; codewords.length < totalData; pi++) codewords.push((pi & 1) === 0 ? 0xec : 0x11);
+
+        const dataBlocks = [], ecBlocks = [];
+        let pos = 0;
+        for (let i = 0; i < b1; i++) {
+          const blk = codewords.slice(pos, pos + d1);
+          pos += d1;
+          dataBlocks.push(blk);
+          ecBlocks.push(rsEncode(blk, ecLen));
+        }
+        for (let i = 0; i < b2; i++) {
+          const blk = codewords.slice(pos, pos + d2);
+          pos += d2;
+          dataBlocks.push(blk);
+          ecBlocks.push(rsEncode(blk, ecLen));
+        }
+
+        const finalCw = [];
+        const maxD = Math.max(d1, d2);
+        for (let i = 0; i < maxD; i++) {
+          for (const blk of dataBlocks) if (i < blk.length) finalCw.push(blk[i]);
+        }
+        for (let i = 0; i < ecLen; i++) {
+          for (const blk of ecBlocks) finalCw.push(blk[i]);
+        }
+
+        const size = ver * 4 + 17;
+        const mat = Array.from({ length: size }, () => new Uint8Array(size));
+        const func = Array.from({ length: size }, () => new Uint8Array(size));
+        const setFunc = (r, c, val) => { mat[r][c] = val ? 1 : 0; func[r][c] = 1; };
+
+        for (const [fr, fc] of [[0, 0], [0, size - 7], [size - 7, 0]]) {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = fr + dr, c = fc + dc;
+              if (r >= 0 && r < size && c >= 0 && c < size) {
+                const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                const onBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                const inCore = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                setFunc(r, c, inOuter && (onBorder || inCore));
+              }
+            }
+          }
+        }
+        for (let i = 8; i < size - 8; i++) {
+          setFunc(6, i, i % 2 === 0);
+          setFunc(i, 6, i % 2 === 0);
+        }
+        for (const ar of aligns) {
+          for (const ac of aligns) {
+            if (func[ar][ac]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                setFunc(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+              }
+            }
+          }
+        }
+        for (let i = 0; i < 9; i++) {
+          if (i !== 6) { setFunc(8, i, false); setFunc(i, 8, false); }
+        }
+        for (let i = 0; i < 8; i++) {
+          setFunc(8, size - 1 - i, false);
+          setFunc(size - 1 - i, 8, false);
+        }
+        setFunc(size - 8, 8, true);
+        if (ver >= 7) {
+          const vb = versionBits(ver);
+          for (let i = 0; i < 18; i++) {
+            const bit = Boolean((vb >> i) & 1);
+            const r = Math.floor(i / 3), c = size - 11 + (i % 3);
+            setFunc(r, c, bit);
+            setFunc(c, r, bit);
+          }
+        }
+
+        const dataBits = [];
+        for (const cw of finalCw) {
+          for (let b = 7; b >= 0; b--) dataBits.push((cw >> b) & 1);
+        }
+        let bi = 0, up = true;
+        for (let c = size - 1; c > 0; c -= 2) {
+          if (c === 6) c--;
+          for (let k = 0; k < size; k++) {
+            const r = up ? (size - 1 - k) : k;
+            for (const dc of [0, -1]) {
+              const cc = c + dc;
+              if (!func[r][cc]) {
+                mat[r][cc] = bi < dataBits.length ? dataBits[bi++] : 0;
+              }
+            }
+          }
+          up = !up;
+        }
+
+        const maskFn = (m, r, c) => {
+          switch (m) {
+            case 0: return (r + c) % 2 === 0;
+            case 1: return r % 2 === 0;
+            case 2: return c % 3 === 0;
+            case 3: return (r + c) % 3 === 0;
+            case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+            case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+            case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+            default: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+          }
+        };
+
+        let bestGrid = null, bestPen = 1e9;
+        for (let m = 0; m < 8; m++) {
+          const g = Array.from({ length: size }, (_, r) => {
+            const row = new Uint8Array(size);
+            for (let c = 0; c < size; c++) {
+              row[c] = mat[r][c] ^ (!func[r][c] && maskFn(m, r, c) ? 1 : 0);
+            }
+            return row;
+          });
+          const fb = formatBits(m);
+          for (let i = 0; i < 6; i++) g[8][i] = (fb >> (14 - i)) & 1;
+          g[8][7] = (fb >> 8) & 1;
+          g[8][8] = (fb >> 7) & 1;
+          g[7][8] = (fb >> 6) & 1;
+          for (let i = 0; i < 6; i++) g[5 - i][8] = (fb >> (5 - i)) & 1;
+          for (let i = 0; i < 7; i++) g[size - 1 - i][8] = (fb >> (14 - i)) & 1;
+          for (let i = 0; i < 8; i++) g[8][size - 8 + i] = (fb >> (7 - i)) & 1;
+
+          let pen = 0, dark = 0;
+          for (let r = 0; r < size; r++) {
+            let run = 1;
+            dark += g[r][0];
+            for (let c = 1; c < size; c++) {
+              dark += g[r][c];
+              if (g[r][c] === g[r][c - 1]) run++;
+              else { if (run >= 5) pen += run - 2; run = 1; }
+            }
+            if (run >= 5) pen += run - 2;
+          }
+          for (let c = 0; c < size; c++) {
+            let run = 1;
+            for (let r = 1; r < size; r++) {
+              if (g[r][c] === g[r - 1][c]) run++;
+              else { if (run >= 5) pen += run - 2; run = 1; }
+            }
+            if (run >= 5) pen += run - 2;
+          }
+          for (let r = 0; r < size - 1; r++) {
+            for (let c = 0; c < size - 1; c++) {
+              const v = g[r][c];
+              if (v === g[r][c + 1] && v === g[r + 1][c] && v === g[r + 1][c + 1]) pen += 3;
+            }
+          }
+          pen += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+          if (pen < bestPen) { bestPen = pen; bestGrid = g; }
+        }
+        return bestGrid;
+      }
+      return { generate };
+    })();
+
+    // =========================================================================
+    // 9:16 Full-Bleed Share Poster Generator (with OSM Dark Basemap + Theme QR)
+    // =========================================================================
+    const basemapImgCache = new Map();
+    let latestShareDataUrl = "";
+    let latestShareUrl = "";
+    let latestShareFilename = "reach-circle.png";
+
+    function loadBasemapImage(cityFolder) {
+      if (basemapImgCache.has(cityFolder)) return Promise.resolve(basemapImgCache.get(cityFolder));
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => { basemapImgCache.set(cityFolder, img); resolve(img); };
+        img.onerror = () => resolve(null);
+        img.src = `./data/${cityFolder}/basemap.webp`;
+      });
+    }
+
+    function buildShareUrl() {
+      const params = new URLSearchParams();
+      params.set("city", state.cityId);
+      params.set("from", state.originId);
+      params.set("t", fmtTimeMin(state.timeMin).replace(":", ""));
+      params.set("d", String(Math.round(state.durMin)));
+      if (!state.compare03) params.set("cmp", "0");
+      return `${location.origin}${location.pathname}?${params.toString()}`;
+    }
+
+    function posterTheme(rushMix) {
+      const lr = (a, b, t) => [
+        Math.round(a[0] + (b[0] - a[0]) * t),
+        Math.round(a[1] + (b[1] - a[1]) * t),
+        Math.round(a[2] + (b[2] - a[2]) * t)
+      ];
+      if (rushMix <= 0.5) {
+        const k = rushMix * 2;
+        return {
+          accent: lr([56, 189, 248], [245, 158, 11], k),
+          bgTop:  lr([8, 20, 44], [24, 17, 9], k),
+          bgBot:  lr([5, 10, 22], [11, 9, 7], k),
+          qrBg:   lr([236, 248, 255], [255, 249, 235], k),
+          qrDark: lr([12, 74, 110], [120, 53, 15], k),
+          qrMid:  lr([2, 132, 199], [217, 119, 6], k)
+        };
+      }
+      const k = (rushMix - 0.5) * 2;
+      return {
+        accent: lr([245, 158, 11], [248, 104, 116], k),
+        bgTop:  lr([24, 17, 9], [32, 12, 22], k),
+        bgBot:  lr([11, 9, 7], [12, 7, 13], k),
+        qrBg:   lr([255, 249, 235], [255, 242, 245], k),
+        qrDark: lr([120, 53, 15], [136, 19, 55], k),
+        qrMid:  lr([217, 119, 6], [225, 29, 72], k)
+      };
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function drawThemedQrCanvas(ctx, matrix, x, y, size, theme) {
+      const n = matrix.length;
+      const quiet = 3;
+      const mod = size / (n + quiet * 2);
+      const [ar, ag, ab] = theme.accent;
+      const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+      ctx.save();
+      ctx.shadowColor = rgb(theme.accent, 0.45);
+      ctx.shadowBlur = 22;
+      roundRectPath(ctx, x, y, size, size, 22);
+      ctx.fillStyle = rgb(theme.qrBg);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundRectPath(ctx, x, y, size, size, 22);
+      ctx.strokeStyle = rgb(theme.accent, 0.72);
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      const grad = ctx.createLinearGradient(x, y, x + size, y + size);
+      grad.addColorStop(0, rgb(theme.qrDark));
+      grad.addColorStop(1, rgb(theme.qrMid));
+      ctx.fillStyle = grad;
+
+      const pad = mod * 0.08;
+      const rad = Math.max(1.2, mod * 0.28);
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (!matrix[r][c]) continue;
+          if ((r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7)) continue;
+          roundRectPath(ctx, x + (quiet + c) * mod + pad, y + (quiet + r) * mod + pad, mod - pad * 2, mod - pad * 2, rad);
+          ctx.fill();
+        }
+      }
+
+      const coreCol = [
+        Math.round(theme.qrDark[0] * 0.35 + theme.qrMid[0] * 0.65),
+        Math.round(theme.qrDark[1] * 0.35 + theme.qrMid[1] * 0.65),
+        Math.round(theme.qrDark[2] * 0.35 + theme.qrMid[2] * 0.65)
+      ];
+      for (const [fr, fc] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
+        const fx = x + (quiet + fc) * mod, fy = y + (quiet + fr) * mod, fw = 7 * mod;
+        roundRectPath(ctx, fx, fy, fw, fw, mod * 1.55);
+        ctx.fillStyle = rgb(theme.qrDark);
+        ctx.fill();
+        roundRectPath(ctx, fx + mod, fy + mod, fw - mod * 2, fw - mod * 2, mod * 0.95);
+        ctx.fillStyle = rgb(theme.qrBg);
+        ctx.fill();
+        roundRectPath(ctx, fx + mod * 2, fy + mod * 2, fw - mod * 4, fw - mod * 4, mod * 0.72);
+        ctx.fillStyle = rgb(coreCol);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function evalIsoPalette(t, rushMix) {
+      const pick = (c0, c1, c2, c3) => {
+        if (t < 0.35) { const k = t / 0.35; return [c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k, c0[2] + (c1[2] - c0[2]) * k]; }
+        if (t < 0.75) { const k = (t - 0.35) / 0.40; return [c1[0] + (c2[0] - c1[0]) * k, c1[1] + (c2[1] - c1[1]) * k, c1[2] + (c2[2] - c1[2]) * k]; }
+        const k = (t - 0.75) / 0.25; return [c2[0] + (c3[0] - c2[0]) * k, c2[1] + (c3[1] - c2[1]) * k, c2[2] + (c3[2] - c2[2]) * k];
+      };
+      const pf = pick([0.996, 0.941, 0.541], [0.220, 0.741, 0.973], [0.145, 0.388, 0.922], [0.090, 0.210, 0.520]);
+      const pm = pick([1.000, 0.965, 0.720], [0.984, 0.749, 0.141], [0.961, 0.620, 0.043], [0.573, 0.251, 0.055]);
+      const pr = pick([0.996, 0.941, 0.541], [0.984, 0.573, 0.235], [0.957, 0.247, 0.369], [0.533, 0.075, 0.216]);
+      if (rushMix < 0.5) {
+        const k = rushMix * 2;
+        return [pf[0] + (pm[0] - pf[0]) * k, pf[1] + (pm[1] - pf[1]) * k, pf[2] + (pm[2] - pf[2]) * k];
+      }
+      const k = (rushMix - 0.5) * 2;
+      return [pm[0] + (pr[0] - pm[0]) * k, pm[1] + (pr[1] - pm[1]) * k, pm[2] + (pr[2] - pm[2]) * k];
+    }
+
+    async function renderSharePoster() {
+      const orig = originsById[state.originId];
+      const gSize = (manifest && manifest.grid_size) || 384;
+      const hFloat = (((state.timeMin % 1440) + 1440) % 1440) / 60.0;
+      const h0 = Math.floor(hFloat) % 24, h1 = (h0 + 1) % 24, frac = hFloat - Math.floor(hFloat);
+
+      const [fA, fB, fRef, bmImg] = await Promise.all([
+        loadFieldImage(state.originId, h0),
+        loadFieldImage(state.originId, h1),
+        loadFieldImage(state.originId, 3),
+        loadBasemapImage(state.cityFolder)
+      ]);
+
+      const delay = manifest.diurnal_delay[h0] * (1 - frac) + manifest.diurnal_delay[h1] * frac;
+      const rushMix = Math.max(0, Math.min(1, (delay - 1.15) / 0.75));
+      const theme = posterTheme(rushMix);
+      const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+      const W = 1080, H = 1920;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = rgb(theme.bgBot);
+      ctx.fillRect(0, 0, W, H);
+
+      const [minLon, minLat, maxLon, maxLat] = orig.bbox_wgs;
+      const myMin = wgsToMercY(minLat), myMax = wgsToMercY(maxLat);
+      const [oLon, oLat] = orig.wgs;
+      const ou = (oLon - minLon) / (maxLon - minLon);
+      const ov = (wgsToMercY(oLat) - myMax) / (myMin - myMax);
+
+      const cx = W * 0.5, cy = H * 0.48;
+      const scalePx = 1620;
+      const ox = cx - ou * scalePx;
+      const oy = cy - ov * scalePx;
+
+      // 1. Full-bleed dark OSM road network basemap
+      if (bmImg && manifest.basemap_bbox) {
+        const [uMinLon, uMinLat, uMaxLon, uMaxLat] = manifest.basemap_bbox;
+        const umyMin = wgsToMercY(uMinLat), umyMax = wgsToMercY(uMaxLat);
+        const lonLeft = minLon + (0 - ox) / scalePx * (maxLon - minLon);
+        const lonRight = minLon + (W - ox) / scalePx * (maxLon - minLon);
+        const myTop = myMax + (0 - oy) / scalePx * (myMin - myMax);
+        const myBot = myMax + (H - oy) / scalePx * (myMin - myMax);
+        const bx0 = (lonLeft - uMinLon) / (uMaxLon - uMinLon) * bmImg.width;
+        const bx1 = (lonRight - uMinLon) / (uMaxLon - uMinLon) * bmImg.width;
+        const by0 = (myTop - umyMax) / (umyMin - umyMax) * bmImg.height;
+        const by1 = (myBot - umyMax) / (umyMin - umyMax) * bmImg.height;
+        ctx.drawImage(bmImg, bx0, by0, bx1 - bx0, by1 - by0, 0, 0, W, H);
+      }
+
+      // Soft ambient glow behind origin
+      const radGlow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 560);
+      radGlow.addColorStop(0, rgb(theme.accent, 0.16));
+      radGlow.addColorStop(1, rgb(theme.accent, 0));
+      ctx.fillStyle = radGlow;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Render thermal isochrone + subtle 03:00 echo onto 384x384 canvas
+      const fieldCanvas = document.createElement("canvas");
+      fieldCanvas.width = gSize;
+      fieldCanvas.height = gSize;
+      const fctx = fieldCanvas.getContext("2d");
+      const idata = fctx.createImageData(gSize, gSize);
+      const px = idata.data;
+      const maxSec = Math.max(60, state.durMin * 60);
+      const feather = 42, rimBand = 95;
+      const showRef = state.compare03 && Math.abs(hFloat - 3.0) > 0.06;
+      const smooth = (e0, e1, v) => {
+        const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+      };
+
+      for (let i = 0, n = gSize * gSize; i < n; i++) {
+        const vA = fA[i], vB = fB[i];
+        const sA = vA > 250 ? 3780 : vA * 15;
+        const sB = vB > 250 ? 3780 : vB * 15;
+        const secCur = sA + (sB - sA) * frac;
+
+        let rr = 0, rg = 0, rb = 0, ra = 0;
+        if (showRef) {
+          const vR = fRef[i];
+          const sR = vR > 250 ? 3780 : vR * 15;
+          if (sR <= maxSec + feather) {
+            const inRef = 1 - smooth(maxSec - feather, maxSec + feather, sR);
+            const edgeRef = smooth(maxSec - rimBand, maxSec - feather * 0.2, sR) * inRef;
+            ra = inRef * 0.08 + edgeRef * 0.48;
+            rr = 0.22 * ra; rg = 0.78 * ra; rb = 0.98 * ra;
+          }
+        }
+
+        let mr = 0, mg = 0, mb = 0, ma = 0;
+        if (secCur <= maxSec + feather) {
+          const mask = 1 - smooth(maxSec - feather, maxSec + feather, secCur);
+          const normT = Math.max(0, Math.min(1, secCur / Math.max(300, maxSec)));
+          const pal = evalIsoPalette(normT, rushMix);
+          const rim = smooth(maxSec - rimBand, maxSec - feather * 0.15, secCur) * mask;
+          const cr = Math.min(1, pal[0] + 0.24 * rim * 0.75);
+          const cg = Math.min(1, pal[1] + 0.28 * rim * 0.75);
+          const cb = Math.min(1, pal[2] + 0.32 * rim * 0.75);
+          ma = Math.min(1, mask * (0.60 - 0.14 * normT) + rim * 0.40);
+          mr = cr * ma; mg = cg * ma; mb = cb * ma;
+        }
+
+        const outA = ma + ra * (1 - ma);
+        if (outA > 0.004) {
+          const p4 = i * 4;
+          const inv = 255 / outA;
+          px[p4]     = Math.min(255, Math.round((mr + rr * (1 - ma)) * inv));
+          px[p4 + 1] = Math.min(255, Math.round((mg + rg * (1 - ma)) * inv));
+          px[p4 + 2] = Math.min(255, Math.round((mb + rb * (1 - ma)) * inv));
+          px[p4 + 3] = Math.min(255, Math.round(outA * 255));
+        }
+      }
+      fctx.putImageData(idata, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(fieldCanvas, ox, oy, scalePx, scalePx);
+
+      // 3. Landmarks + glowing origin pin
+      const fontSans = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+      const fontMono = 'ui-monospace, SFMono-Regular, Consolas, Menlo, monospace';
+      const lmIds = (STORY_DESTS[state.originId] || ["hlg", "wangjing", "t3", "xidan", "guomao", "yizhuang"]).slice(0, 6);
+      ctx.font = `500 22px ${fontSans}`;
+      ctx.textBaseline = "middle";
+      const drawnLabels = [];
+      for (const lid of lmIds) {
+        if (lid === state.originId || !originsById[lid]) continue;
+        const lo = originsById[lid];
+        const lu = (lo.wgs[0] - minLon) / (maxLon - minLon);
+        const lv = (wgsToMercY(lo.wgs[1]) - myMax) / (myMin - myMax);
+        const lx = ox + lu * scalePx, ly = oy + lv * scalePx;
+        if (lx < 70 || lx > W - 140 || ly < 320 || ly > H - 360) continue;
+        if (drawnLabels.some(p => Math.hypot(p[0] - lx, p[1] - ly) < 58)) continue;
+        drawnLabels.push([lx, ly]);
+        ctx.beginPath();
+        ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(248,250,252,0.92)";
+        ctx.fill();
+        ctx.fillStyle = "rgba(4,8,16,0.85)";
+        ctx.fillText(lo.name, lx + 13, ly + 1);
+        ctx.fillStyle = "rgba(240,246,255,0.92)";
+        ctx.fillText(lo.name, lx + 12, ly);
+      }
+      // Origin glow pin
+      ctx.beginPath();
+      ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+      ctx.fillStyle = rgb(theme.accent, 0.34);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = rgb(theme.accent);
+      ctx.stroke();
+
+      // 4. Light top & bottom gradient scrims
+      const topScrim = ctx.createLinearGradient(0, 0, 0, 320);
+      topScrim.addColorStop(0, rgb(theme.bgTop, 0.86));
+      topScrim.addColorStop(0.65, rgb(theme.bgTop, 0.36));
+      topScrim.addColorStop(1, rgb(theme.bgTop, 0));
+      ctx.fillStyle = topScrim;
+      ctx.fillRect(0, 0, W, 320);
+
+      const botScrim = ctx.createLinearGradient(0, H - 360, 0, H);
+      botScrim.addColorStop(0, rgb(theme.bgBot, 0));
+      botScrim.addColorStop(0.45, rgb(theme.bgBot, 0.56));
+      botScrim.addColorStop(1, rgb(theme.bgBot, 0.92));
+      ctx.fillStyle = botScrim;
+      ctx.fillRect(0, H - 360, W, 360);
+
+      // 5. Floating Header (ultra-clean, no 24H, no shrink subtitle)
+      const tStr = fmtTimeMin(state.timeMin);
+      const stateTxt = timeStateText(hFloat);
+      const areaNow = getAreaKm2(orig, state.timeMin, state.durMin);
+
+      ctx.textBaseline = "alphabetic";
+      ctx.font = `700 26px ${fontSans}`;
+      ctx.fillStyle = "rgba(195,212,236,0.9)";
+      ctx.fillText(`${manifest.city_name} · 驾车等时圈`, 64, 82);
+
+      // Right state pill
+      ctx.font = `700 23px ${fontSans}`;
+      const pillW = ctx.measureText(stateTxt).width + 44;
+      const pillX = W - 64 - pillW;
+      roundRectPath(ctx, pillX, 50, pillW, 44, 22);
+      ctx.fillStyle = rgb(theme.accent, 0.17);
+      ctx.fill();
+      ctx.strokeStyle = rgb(theme.accent, 0.72);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = rgb(theme.accent);
+      ctx.fillText(stateTxt, pillX + 22, 80);
+
+      ctx.font = `800 58px ${fontSans}`;
+      ctx.fillStyle = "#fafcff";
+      ctx.fillText(`${orig.name} · ${tStr} 出发`, 64, 162);
+
+      const prefix = `${Math.round(state.durMin)} 分钟可达  `;
+      ctx.font = `500 28px ${fontSans}`;
+      ctx.fillStyle = "rgba(176,194,218,0.92)";
+      ctx.fillText(prefix, 64, 214);
+      const x1 = 64 + ctx.measureText(prefix).width;
+      const valStr = Math.round(areaNow).toLocaleString("en-US");
+      ctx.font = `800 38px ${fontSans}`;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(valStr, x1, 216);
+      const x2 = x1 + ctx.measureText(valStr).width + 8;
+      ctx.font = `700 24px ${fontSans}`;
+      ctx.fillStyle = rgb(theme.accent, 0.96);
+      ctx.fillText("km²", x2, 214);
+
+      // 6. Ultra-compact Bottom Bar: mini 24h curve + clean URL + Theme QR
+      const qrSize = 204;
+      const qx = W - 64 - qrSize;
+      const qy = H - 64 - qrSize;
+      const shareUrl = buildShareUrl();
+
+      // Mini 24h breathing sparkline
+      const sx = 64, sy = qy + 8, sw = 300, sh = 44;
+      const vals = orig.areas_24.map(r => r[5]);
+      const vmax = Math.max(...vals, 1);
+      const pts = vals.map((v, i) => [sx + (i / 23) * sw, sy + sh - (v / vmax) * (sh - 8) - 4]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + sh);
+      pts.forEach(p => ctx.lineTo(p[0], p[1]));
+      ctx.lineTo(sx + sw, sy + sh);
+      ctx.closePath();
+      ctx.fillStyle = rgb(theme.accent, 0.18);
+      ctx.fill();
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+      ctx.strokeStyle = rgb(theme.accent, 0.92);
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      const hi = Math.max(0, Math.min(23, Math.round(hFloat) % 24));
+      const [hx, hy] = pts[hi];
+      ctx.beginPath();
+      ctx.arc(hx, hy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = rgb(theme.accent, 0.42);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = rgb(theme.accent);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.font = `700 30px ${fontSans}`;
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText("扫码体验你的出发地", 64, qy + 104);
+
+      const displayUrl = shareUrl.replace(/^https?:\/\//, "");
+      ctx.font = `500 19px ${fontMono}`;
+      if (displayUrl.includes("?")) {
+        const qIdx = displayUrl.indexOf("?");
+        ctx.fillStyle = rgb(theme.accent, 0.94);
+        ctx.fillText(displayUrl.slice(0, qIdx), 64, qy + 142);
+        ctx.fillStyle = "rgba(210,222,240,0.85)";
+        ctx.fillText(displayUrl.slice(qIdx), 64, qy + 168);
+      } else {
+        ctx.fillStyle = rgb(theme.accent, 0.94);
+        ctx.fillText(displayUrl, 64, qy + 148);
+      }
+
+      ctx.font = `400 17px ${fontSans}`;
+      ctx.fillStyle = "rgba(148,163,184,0.65)";
+      ctx.fillText("OSM 路网 · BPR 路阻模型估算", 64, H - 36);
+
+      // Theme-matched rounded QR code
+      const qrMat = QREncoder.generate(shareUrl);
+      drawThemedQrCanvas(ctx, qrMat, qx, qy, qrSize, theme);
+
+      latestShareUrl = shareUrl;
+      latestShareFilename = `${manifest.city_name}_${orig.name}_${tStr.replace(":", "")}_${Math.round(state.durMin)}min.png`;
+      latestShareDataUrl = canvas.toDataURL("image/png");
+      return latestShareDataUrl;
+    }
+
+    async function doShare() {
+      closeOverlays();
+      const modal = document.getElementById("shareModal");
+      const imgEl = document.getElementById("sharePreviewImg");
+      const loadEl = document.getElementById("shareLoading");
+      imgEl.classList.remove("ready");
+      loadEl.style.display = "block";
+      document.getElementById("scrim").classList.add("open");
+      modal.classList.add("open");
       try {
-        await navigator.clipboard.writeText(location.href);
-        showToast(`已复制「${orig.name} ${fmtTimeMin(state.timeMin)}」链接`);
-      } catch {
-        showToast("请复制浏览器地址栏链接");
+        const dataUrl = await renderSharePoster();
+        imgEl.src = dataUrl;
+        imgEl.classList.add("ready");
+        loadEl.style.display = "none";
+      } catch (err) {
+        console.error(err);
+        loadEl.textContent = "生成失败，请重试";
       }
     }
 
@@ -2553,6 +3279,26 @@
       };
       document.getElementById("btnShareDesktop").onclick = doShare;
       document.getElementById("btnShareMobile").onclick = doShare;
+      document.getElementById("btnCloseShare").onclick = closeOverlays;
+      document.getElementById("btnCopyShareUrl").onclick = async () => {
+        const url = latestShareUrl || buildShareUrl();
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast("已复制当前场景链接");
+        } catch {
+          showToast("请长按或复制地址栏链接");
+        }
+      };
+      document.getElementById("btnDownloadShare").onclick = () => {
+        if (!latestShareDataUrl) return;
+        const a = document.createElement("a");
+        a.href = latestShareDataUrl;
+        a.download = latestShareFilename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast("已保存分享图");
+      };
 
       const startOrig = originsById[state.originId];
       const startGcj = wgsToGcj(startOrig.wgs[0], startOrig.wgs[1]);
