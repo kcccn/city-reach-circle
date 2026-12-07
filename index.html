@@ -1492,14 +1492,11 @@
       pickStoryDests(state.originId).forEach(did => {
         const dest = originsById[did];
         const tNow = orig.to_landmarks[did] ? orig.to_landmarks[did][h0] : null;
-        const tFree = orig.to_landmarks[did] ? orig.to_landmarks[did][3] : null;
         const outside = tNow === null || tNow > state.durMin;
         const valTxt = tNow !== null ? `${Math.round(tNow)}分钟` : ">60分钟";
-        const subTxt = (h0 !== 3 && tFree !== null) ? `凌晨 ${Math.round(tFree)}分钟` : "";
         const el = document.createElement("div");
         el.className = `dest-tag ${outside ? "outside" : ""}`;
-        el.innerHTML = `<div class="dest-tag-main">${dest.name}<span class="dt-val">${valTxt}</span></div>` +
-                       (subTxt ? `<div class="dest-tag-sub">${subTxt}</div>` : "");
+        el.innerHTML = `<div class="dest-tag-main">${dest.name}<span class="dt-val">${valTxt}</span></div>`;
         const pick = () => {
           const now = performance.now();
           if (now - lastDestTapTs < 250) return;
