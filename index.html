@@ -2919,24 +2919,58 @@
       const idata = fctx.createImageData(gSize, gSize);
       const px = idata.data;
       const maxSec = Math.max(60, state.durMin * 60);
-      const feather = 42, rimBand = 95;
+      const feather = 48, rimBand = 95;
       const showRef = state.compare03 && Math.abs(hFloat - 3.0) > 0.06;
       const smooth = (e0, e1, v) => {
         const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
         return t * t * (3 - 2 * t);
       };
+      // Separable 3x3 Gaussian blur [1,2,1]/4 x [1,2,1]/4 (matches WebGL sampleSecEdgeLOD)
+      const blurField = (src) => {
+        const tmp = new Float32Array(gSize * gSize);
+        const dst = new Float32Array(gSize * gSize);
+        for (let y = 0; y < gSize; y++) {
+          const row = y * gSize;
+          for (let x = 0; x < gSize; x++) {
+            const xm = x > 0 ? x - 1 : 0;
+            const xp = x < gSize - 1 ? x + 1 : gSize - 1;
+            tmp[row + x] = (src[row + xm] + src[row + x] * 2 + src[row + xp]) * 0.25;
+          }
+        }
+        for (let y = 0; y < gSize; y++) {
+          const ym = (y > 0 ? y - 1 : 0) * gSize;
+          const y0 = y * gSize;
+          const yp = (y < gSize - 1 ? y + 1 : gSize - 1) * gSize;
+          for (let x = 0; x < gSize; x++) {
+            dst[y0 + x] = (tmp[ym + x] + tmp[y0 + x] * 2 + tmp[yp + x]) * 0.25;
+          }
+        }
+        return dst;
+      };
 
-      for (let i = 0, n = gSize * gSize; i < n; i++) {
-        const vA = fA[i], vB = fB[i];
-        const sA = vA > 250 ? 3780 : vA * 15;
-        const sB = vB > 250 ? 3780 : vB * 15;
-        const secCur = sA + (sB - sA) * frac;
+      const nPix = gSize * gSize;
+      const secCurRaw = new Float32Array(nPix);
+      for (let i = 0; i < nPix; i++) {
+        const sA = fA[i] > 250 ? 3780 : fA[i] * 15;
+        const sB = fB[i] > 250 ? 3780 : fB[i] * 15;
+        secCurRaw[i] = sA + (sB - sA) * frac;
+      }
+      const secCurEdge = blurField(secCurRaw);
+
+      let secRefEdge = null;
+      if (showRef) {
+        const secRefRaw = new Float32Array(nPix);
+        for (let i = 0; i < nPix; i++) secRefRaw[i] = fRef[i] > 250 ? 3780 : fRef[i] * 15;
+        secRefEdge = blurField(secRefRaw);
+      }
+
+      for (let i = 0; i < nPix; i++) {
+        const secEdge = secCurEdge[i];
 
         let rr = 0, rg = 0, rb = 0, ra = 0;
         if (showRef) {
-          const vR = fRef[i];
-          const sR = vR > 250 ? 3780 : vR * 15;
-          if (sR <= maxSec + feather) {
+          const sR = secRefEdge[i];
+          if (sR <= maxSec + feather * 1.4) {
             const inRef = 1 - smooth(maxSec - feather, maxSec + feather, sR);
             const edgeRef = smooth(maxSec - rimBand, maxSec - feather * 0.2, sR) * inRef;
             ra = inRef * 0.08 + edgeRef * 0.48;
@@ -2945,11 +2979,12 @@
         }
 
         let mr = 0, mg = 0, mb = 0, ma = 0;
-        if (secCur <= maxSec + feather) {
-          const mask = 1 - smooth(maxSec - feather, maxSec + feather, secCur);
-          const normT = Math.max(0, Math.min(1, secCur / Math.max(300, maxSec)));
+        if (secEdge <= maxSec + feather * 1.4) {
+          const mask = 1 - smooth(maxSec - feather, maxSec + feather, secEdge);
+          const secInt = secCurRaw[i] < 3700 ? Math.min(secCurRaw[i], secEdge) : secEdge;
+          const normT = Math.max(0, Math.min(1, secInt / Math.max(300, maxSec)));
           const pal = evalIsoPalette(normT, rushMix);
-          const rim = smooth(maxSec - rimBand, maxSec - feather * 0.15, secCur) * mask;
+          const rim = smooth(maxSec - rimBand, maxSec - feather * 0.15, secEdge) * mask;
           const cr = Math.min(1, pal[0] + 0.24 * rim * 0.75);
           const cg = Math.min(1, pal[1] + 0.28 * rim * 0.75);
           const cb = Math.min(1, pal[2] + 0.32 * rim * 0.75);
