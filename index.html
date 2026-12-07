@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="dark" />
   <title>北京 · 一小时能开多远</title>
   <script>
     const AMAP_KEY = "8be82ed3301f2a002051a9c97b50006d";
-    const AMAP_SECURITY_CODE = "";
+    const AMAP_SECURITY_CODE = "6d50ab097d3bdc0dd445ce70c4919cf7";
     if (AMAP_SECURITY_CODE) {
       window._AMapSecurityConfig = { securityJsCode: AMAP_SECURITY_CODE };
     }
@@ -14,6 +15,7 @@
   <script src="https://webapi.amap.com/maps?v=2.0&key=8be82ed3301f2a002051a9c97b50006d"></script>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #060b16;
       --glass: rgba(8, 13, 26, 0.74);
       --glass-strong: rgba(10, 16, 30, 0.92);
@@ -43,6 +45,9 @@
       pointer-events: none; z-index: 4;
     }
     .amap-logo, .amap-copyright { bottom: 6px !important; z-index: 6 !important; }
+    #map.amap-raster-dark .amap-layers {
+      filter: invert(1) hue-rotate(195deg) brightness(0.76) contrast(1.08) saturate(0.75);
+    }
 
     .glass {
       background: var(--glass);
@@ -3689,6 +3694,10 @@
       window.addEventListener("resize", syncDraw);
 
       map.on("complete", async () => {
+        try { map.setMapStyle("amap://styles/darkblue"); } catch {}
+        if (window.AMap && AMap.Browser && AMap.Browser.webgl === false) {
+          document.getElementById("map").classList.add("amap-raster-dark");
+        }
         const glEl = document.getElementById("glOverlay");
         const amapMarkers = document.querySelector("#map .amap-markers");
         if (glEl && amapMarkers && amapMarkers.parentNode) {
