@@ -1488,6 +1488,7 @@
       const orig = originsById[state.originId];
       if (!orig) return;
       const h0 = Math.floor((((state.timeMin % 1440) + 1440) % 1440) / 60.0) % 24;
+      let lastDestTapTs = 0;
       pickStoryDests(state.originId).forEach(did => {
         const dest = originsById[did];
         const tNow = orig.to_landmarks[did] ? orig.to_landmarks[did][h0] : null;
@@ -1499,11 +1500,19 @@
         el.className = `dest-tag ${outside ? "outside" : ""}`;
         el.innerHTML = `<div class="dest-tag-main">${dest.name}<span class="dt-val">${valTxt}</span></div>` +
                        (subTxt ? `<div class="dest-tag-sub">${subTxt}</div>` : "");
-        el.onclick = (ev) => { ev.stopPropagation(); selectOrigin(did, true); };
-        destMarkers.push(new AMap.Marker({
+        const pick = () => {
+          const now = performance.now();
+          if (now - lastDestTapTs < 250) return;
+          lastDestTapTs = now;
+          selectOrigin(did, true);
+        };
+        el.onclick = (ev) => { ev.stopPropagation(); pick(); };
+        const mk = new AMap.Marker({
           position: wgsToGcj(dest.wgs[0], dest.wgs[1]),
           content: el, offset: new AMap.Pixel(10, -18), zIndex: 150
-        }));
+        });
+        mk.on("click", pick);
+        destMarkers.push(mk);
       });
       map.add(destMarkers);
     }
@@ -1597,15 +1606,19 @@
         updateDestTags();
       }
 
-      glRenderer.setBbox(orig.bbox_wgs, manifest.grid_size);
-      const keyA = `${state.cityId}/${state.originId}_${String(h0).padStart(2, "0")}`;
-      const keyB = `${state.cityId}/${state.originId}_${String(h1).padStart(2, "0")}`;
-      const keyRef = `${state.cityId}/${state.originId}_03`;
+      const reqOrigin = state.originId;
+      const reqCity = state.cityId;
+      const keyA = `${reqCity}/${reqOrigin}_${String(h0).padStart(2, "0")}`;
+      const keyB = `${reqCity}/${reqOrigin}_${String(h1).padStart(2, "0")}`;
+      const keyRef = `${reqCity}/${reqOrigin}_03`;
       const [imgA, imgB, imgRef] = await Promise.all([
-        loadFieldImage(state.originId, h0),
-        loadFieldImage(state.originId, h1),
-        loadFieldImage(state.originId, 3)
+        loadFieldImage(reqOrigin, h0),
+        loadFieldImage(reqOrigin, h1),
+        loadFieldImage(reqOrigin, 3)
       ]);
+      // Drop stale async loads if the user already switched to another origin/city
+      if (state.originId !== reqOrigin || state.cityId !== reqCity) return;
+      glRenderer.setBbox(orig.bbox_wgs, manifest.grid_size);
       glRenderer.uploadRef(keyRef, imgRef);
       glRenderer.uploadPair(keyA, imgA, keyB, imgB);
     }
@@ -2409,18 +2422,23 @@
       document.getElementById("heroStory").classList.remove("dim");
       updateAreaCurveSvg();
       preloadOriginAll24(id);
-      // Hold the ring at 0 until the new origin's field textures are in, then grow.
       const grow = { raf: 0 };
       originGrow = grow;
-      state.renderDurMin = 0;
+      const cached = imgCache.has(`${state.cityId}/${id}_03`);
+      if (cached) {
+        state.renderDurMin = 0;
+      }
       refreshScene(fly).then(() => {
-        if (originGrow === grow) animateOriginGrow(grow);
+        if (originGrow !== grow) return;
+        state.renderDurMin = 0;
+        animateOriginGrow(grow);
       }).catch(() => {
         if (originGrow !== grow) return;
         originGrow = null;
         state.renderDurMin = state.durMin;
         Odometer.fast(false);
         updateKpiNumbers();
+        glRenderer.draw();
       });
     }
 
