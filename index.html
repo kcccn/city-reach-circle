@@ -46,7 +46,7 @@
     }
     .amap-logo, .amap-copyright { bottom: 6px !important; z-index: 6 !important; }
     #map.amap-raster-dark .amap-layers {
-      filter: invert(1) hue-rotate(195deg) brightness(0.76) contrast(1.08) saturate(0.75);
+      filter: invert(1) hue-rotate(195deg) brightness(0.74) contrast(1.10) saturate(0.72);
     }
 
     .glass {
@@ -3695,9 +3695,24 @@
 
       map.on("complete", async () => {
         try { map.setMapStyle("amap://styles/darkblue"); } catch {}
-        if (window.AMap && AMap.Browser && AMap.Browser.webgl === false) {
-          document.getElementById("map").classList.add("amap-raster-dark");
-        }
+        const ensureDarkBasemap = () => {
+          const mapEl = document.getElementById("map");
+          if (!mapEl) return;
+          const bg = getComputedStyle(mapEl).backgroundColor || "";
+          const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+          const lum = m ? (Number(m[1]) + Number(m[2]) + Number(m[3])) : 0;
+          const hasRasterTiles = Boolean(mapEl.querySelector(".amap-layers img.amap-tile, .amap-layers img"));
+          const nonWebgl = Boolean(window.AMap && AMap.Browser && AMap.Browser.webgl === false);
+          // Only activate dark filter when AMap actually fell back to light/daytime tiles
+          if (lum > 350 || hasRasterTiles || nonWebgl) {
+            mapEl.classList.add("amap-raster-dark");
+          } else {
+            mapEl.classList.remove("amap-raster-dark");
+          }
+        };
+        ensureDarkBasemap();
+        setTimeout(ensureDarkBasemap, 600);
+        setTimeout(ensureDarkBasemap, 1800);
         const glEl = document.getElementById("glOverlay");
         const amapMarkers = document.querySelector("#map .amap-markers");
         if (glEl && amapMarkers && amapMarkers.parentNode) {
