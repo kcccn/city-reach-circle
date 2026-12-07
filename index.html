@@ -3689,6 +3689,11 @@
       window.addEventListener("resize", syncDraw);
 
       map.on("complete", async () => {
+        const glEl = document.getElementById("glOverlay");
+        const amapMarkers = document.querySelector("#map .amap-markers");
+        if (glEl && amapMarkers && amapMarkers.parentNode) {
+          amapMarkers.parentNode.insertBefore(glEl, amapMarkers);
+        }
         rebuildLandmarkMarkers();
         const pinEl = document.createElement("div");
         pinEl.className = "origin-pin";
