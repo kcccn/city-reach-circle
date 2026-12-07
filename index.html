@@ -2717,6 +2717,8 @@
     // =========================================================================
     const basemapImgCache = new Map();
     let latestShareDataUrl = "";
+    let latestShareFile = null;
+    let latestShareTitle = "";
     let latestShareUrl = "";
     let latestShareFilename = "reach-circle.png";
 
@@ -3167,8 +3169,24 @@
       drawThemedQrCanvas(ctx, qrMat, qx, qy, qrSize, theme);
 
       latestShareUrl = shareUrl;
+      latestShareTitle = `${manifest.city_name} · ${orig.name} ${tStr} 出发`;
       latestShareFilename = `${manifest.city_name}_${orig.name}_${tStr.replace(":", "")}_${Math.round(state.durMin)}min.png`;
       latestShareDataUrl = canvas.toDataURL("image/png");
+      latestShareFile = await new Promise((resolve) => {
+        if (!canvas.toBlob) { resolve(null); return; }
+        canvas.toBlob((blob) => {
+          try {
+            resolve(blob ? new File([blob], latestShareFilename, { type: "image/png" }) : null);
+          } catch {
+            resolve(null);
+          }
+        }, "image/png");
+      });
+      const canNativeShare = Boolean(
+        latestShareFile && navigator.share && navigator.canShare && navigator.canShare({ files: [latestShareFile] })
+      );
+      const dlBtn = document.getElementById("btnDownloadShare");
+      if (dlBtn) dlBtn.textContent = canNativeShare ? "转发 / 存相册" : "保存图片";
       return latestShareDataUrl;
     }
 
@@ -3357,15 +3375,23 @@
           showToast("请长按或复制地址栏链接");
         }
       };
-      document.getElementById("btnDownloadShare").onclick = () => {
+      document.getElementById("btnDownloadShare").onclick = async () => {
         if (!latestShareDataUrl) return;
+        if (latestShareFile && navigator.share && navigator.canShare && navigator.canShare({ files: [latestShareFile] })) {
+          try {
+            await navigator.share({ files: [latestShareFile], title: latestShareTitle });
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
         const a = document.createElement("a");
         a.href = latestShareDataUrl;
         a.download = latestShareFilename;
         document.body.appendChild(a);
         a.click();
         a.remove();
-        showToast("已保存分享图");
+        showToast("已开始保存，手机端也可长按图片存相册");
       };
 
       const startOrig = originsById[state.originId];
