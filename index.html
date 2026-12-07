@@ -1677,6 +1677,7 @@
       dismissHint();
       if (state.playingBreath) { stopBreath(); return; }
       cancelOriginGrow();
+      cancelTimeAnim();
       Odometer.fast(true);
       preloadOriginAll24(state.originId);
       state.playingBreath = true;
@@ -1704,31 +1705,81 @@
       breathRaf = requestAnimationFrame(step);
     }
 
+    // ---- Smooth time glide (for direct timeline clicks & tick shortcuts) ----
+    let timeAnimRaf = 0;
+    function cancelTimeAnim() {
+      if (timeAnimRaf) {
+        cancelAnimationFrame(timeAnimRaf);
+        timeAnimRaf = 0;
+      }
+    }
+    function animateTimeTo(targetMin, onDone) {
+      cancelTimeAnim();
+      const dst = Math.max(0, Math.min(TL_MAX_MIN, targetMin));
+      const src = state.timeMin;
+      const diff = dst - src;
+      if (Math.abs(diff) < 1) {
+        state.timeMin = dst;
+        Odometer.fast(false);
+        refreshScene(false, false);
+        if (onDone) onDone();
+        return;
+      }
+      const durMs = Math.max(240, Math.min(620, 180 + Math.abs(diff) * 0.45));
+      const t0 = performance.now();
+      Odometer.fast(true);
+      function tick(now) {
+        const p = Math.min(1, (now - t0) / durMs);
+        const eased = 1 - Math.pow(1 - p, 3);
+        state.timeMin = src + diff * eased;
+        if (p < 1) {
+          refreshScene(false, true);
+          timeAnimRaf = requestAnimationFrame(tick);
+        } else {
+          timeAnimRaf = 0;
+          state.timeMin = dst;
+          Odometer.fast(false);
+          refreshScene(false, false);
+          if (onDone) onDone();
+        }
+      }
+      timeAnimRaf = requestAnimationFrame(tick);
+    }
+
     // ---- Timeline direct pointer scrub ----
     function bindTimelineScrub() {
       const track = document.getElementById("tlTrack");
       const thumb = document.getElementById("tlThumb");
       let dragging = false;
+      let moved = false;
+      let downX = 0;
       let activePointer = null;
 
-      function updateFromClientX(cx) {
+      function clientXToMin(cx) {
         const rect = track.getBoundingClientRect();
-        if (!rect.width) return;
+        if (!rect.width) return state.timeMin;
         const frac = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
-        state.timeMin = Math.round((frac * TL_MAX_MIN) / 5) * 5;
+        return Math.round((frac * TL_MAX_MIN) / 5) * 5;
+      }
+      function updateFromClientX(cx) {
+        state.timeMin = clientXToMin(cx);
         refreshScene(false, true);
       }
       function endDrag() {
         if (!dragging) return;
+        const wasMoved = moved;
         dragging = false;
+        moved = false;
         thumb.classList.remove("dragging");
         if (activePointer !== null && track.hasPointerCapture && track.hasPointerCapture(activePointer)) {
           try { track.releasePointerCapture(activePointer); } catch {}
         }
         activePointer = null;
-        Odometer.fast(false);
-        refreshScene(false, false);
-        tutNotify("time-release");
+        if (wasMoved) {
+          Odometer.fast(false);
+          refreshScene(false, false);
+          tutNotify("time-release");
+        }
       }
       track.addEventListener("pointerdown", e => {
         if (e.button !== undefined && e.button !== 0) return;
@@ -1736,19 +1787,25 @@
         e.preventDefault();
         stopBreath(); dismissHint();
         cancelOriginGrow();
-        Odometer.fast(true);
         dragging = true;
+        moved = false;
+        downX = e.clientX;
         activePointer = e.pointerId;
         thumb.classList.add("dragging");
         // Some WebViews throw if capture is requested on an inactive pointer.
         try { track.setPointerCapture(e.pointerId); } catch {}
-        updateFromClientX(e.clientX);
+        animateTimeTo(clientXToMin(e.clientX), () => tutNotify("time-release"));
       });
       // Listen on window so the drag survives the pointer leaving the narrow track.
       window.addEventListener("pointermove", e => {
         if (!dragging || (activePointer !== null && e.pointerId !== activePointer)) return;
         e.preventDefault();
-        updateFromClientX(e.clientX);
+        if (!moved && Math.abs(e.clientX - downX) > 4) {
+          moved = true;
+          cancelTimeAnim();
+          Odometer.fast(true);
+        }
+        if (moved) updateFromClientX(e.clientX);
       }, { passive: false });
       window.addEventListener("pointerup", e => {
         if (!dragging || (activePointer !== null && e.pointerId !== activePointer)) return;
@@ -2283,6 +2340,7 @@
     function selectOrigin(id, fly = true) {
       if (!originsById[id]) return;
       cancelOriginGrow(false);
+      cancelTimeAnim();
       state.originId = id;
       state.refOpacity = 1.0;
       document.getElementById("heroStory").classList.remove("dim");
@@ -2343,6 +2401,7 @@
 
     async function loadCity(cityId, requestedOriginId = null, fly = true) {
       cancelOriginGrow();
+      cancelTimeAnim();
       const cInfo = citiesById[cityId] || citiesById[citiesIndex.default_city];
       state.cityId = cInfo.id;
       state.cityFolder = cInfo.folder;
@@ -2483,8 +2542,7 @@
       document.querySelectorAll(".tl-tick").forEach(el => {
         el.onclick = () => {
           stopBreath(); dismissHint(); cancelOriginGrow();
-          state.timeMin = Number(el.dataset.h) * 60;
-          refreshScene(false);
+          animateTimeTo(Number(el.dataset.h) * 60, () => tutNotify("time-release"));
         };
       });
       document.getElementById("btnBreath").onclick = toggleBreath;
