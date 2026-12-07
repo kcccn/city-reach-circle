@@ -330,8 +330,10 @@
       background: rgba(226, 232, 240, 0.42);
       transition: transform 0.14s, background 0.14s;
     }
-    .lm-dot:hover::after,
-    .lm-dot:active::after { transform: scale(2.0); background: #fff; }
+    @media (hover: hover) and (pointer: fine) {
+      .lm-dot:hover::after { transform: scale(1.9); background: #fff; }
+    }
+    .lm-dot:active::after { transform: scale(1.6); background: #fff; }
 
     .dest-tag {
       padding: 5px 9px; border-radius: 10px;
