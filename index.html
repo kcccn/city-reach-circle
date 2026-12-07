@@ -326,9 +326,8 @@
       touch-action: manipulation; -webkit-tap-highlight-color: transparent;
     }
     .lm-dot::after {
-      content: ""; width: 7px; height: 7px; border-radius: 50%;
-      background: rgba(226, 232, 240, 0.48);
-      box-shadow: 0 0 0 2px rgba(6, 11, 22, 0.35);
+      content: ""; width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(226, 232, 240, 0.42);
       transition: transform 0.14s, background 0.14s;
     }
     .lm-dot:hover::after,
@@ -679,8 +678,8 @@
       .pill-btn { height: 44px; padding: 0 15px; font-size: 14.5px; touch-action: manipulation; }
       .drawer-chips { gap: 9px; }
       .drawer-chip { min-height: 40px; padding: 9px 15px; font-size: 14px; border-radius: 12px; }
-      .lm-dot { width: 42px; height: 42px; }
-      .lm-dot::after { width: 9px; height: 9px; background: rgba(226, 232, 240, 0.56); }
+      .lm-dot { width: 48px; height: 48px; }
+      .lm-dot::after { width: 5.5px; height: 5.5px; background: rgba(226, 232, 240, 0.42); }
       .hero-kpi { top: 12px; right: 12px; padding: 7px 12px; border-radius: 14px; }
       .hero-sentence { display: none; }
       .hero-num { font-size: 19px; }
@@ -2420,7 +2419,7 @@
       if (map && landmarkMarkers.length) map.remove(landmarkMarkers);
       landmarkMarkers = [];
       if (!map || !manifest) return;
-      const lmOffset = window.innerWidth <= 720 ? -21 : -17;
+      const lmOffset = window.innerWidth <= 720 ? -24 : -17;
       let lastLmTapTs = 0;
       manifest.origins.forEach(o => {
         const el = document.createElement("div");
