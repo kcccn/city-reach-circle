@@ -578,8 +578,8 @@
     @keyframes handDragRight {
       0% { transform: translate(0, 0) scale(1); opacity: 0; }
       15% { transform: translate(0, 2px) scale(0.92); opacity: 0.95; }
-      70% { transform: translate(84px, 2px) scale(0.92); opacity: 0.95; }
-      90% { transform: translate(84px, 0) scale(1); opacity: 0; }
+      72% { transform: translate(var(--drag-dx, 84px), 2px) scale(0.92); opacity: 0.95; }
+      90% { transform: translate(var(--drag-dx, 84px), 0) scale(1); opacity: 0; }
       100% { transform: translate(0, 0) scale(1); opacity: 0; }
     }
     @keyframes handTap {
@@ -592,8 +592,8 @@
     @keyframes handDrag {
       0% { transform: translate(0, 0) scale(1); opacity: 0; }
       15% { transform: translate(0, 2px) scale(0.92); opacity: 0.95; }
-      70% { transform: translate(-84px, 2px) scale(0.92); opacity: 0.95; }
-      90% { transform: translate(-84px, 0) scale(1); opacity: 0; }
+      72% { transform: translate(var(--drag-dx, -84px), 2px) scale(0.92); opacity: 0.95; }
+      90% { transform: translate(var(--drag-dx, -84px), 0) scale(1); opacity: 0; }
       100% { transform: translate(0, 0) scale(1); opacity: 0; }
     }
     @keyframes railSheen {
@@ -920,11 +920,11 @@
 
   <!-- License Card -->
   <div class="tut-card" id="tutLicenseCard">
-    <div class="tut-card-title">新手驾照到手！</div>
-    <div class="tut-card-desc">换成你上班的地方，看看<b>下班开车</b>能逃多远？</div>
+    <div class="tut-card-title">教程完成</div>
+    <div class="tut-card-desc">换成你常出发的地点，看看 <b>1 小时能开多远</b></div>
     <div class="tut-card-actions">
       <button class="tut-btn-primary" id="btnTutSwitch">换个起点</button>
-      <button class="tut-btn-ghost" id="btnTutShare">分享到评论区</button>
+      <button class="tut-btn-ghost" id="btnTutShare">生成分享图</button>
     </div>
   </div>
 
@@ -2017,7 +2017,7 @@
       const aNow = Math.round(getAreaKm2(orig, state.timeMin, 60));
       const aAtDur = Math.round(getAreaKm2(orig, state.timeMin, Math.max(1, state.durMin)));
       const ratioRaw = aNow / Math.max(1, a18);
-      const ratioTxt = ratioRaw >= 2.0 ? `<b>${Math.round(ratioRaw)} 倍</b>的地盘` : `多出 <b>${Math.max(1, Math.round((ratioRaw - 1) * 100))}%</b> 的地盘`;
+      const ratioTxt = ratioRaw >= 2.0 ? `晚高峰的 <b>${Math.round(ratioRaw)} 倍</b>` : `比晚高峰多 <b>${Math.max(1, Math.round((ratioRaw - 1) * 100))}%</b>`;
       const shrink = Math.max(1, Math.round((1 - a18 / Math.max(1, aNow)) * 100));
 
       return {
@@ -2066,25 +2066,25 @@
       {
         id: "dur60", dot: 0, stage: "第 1 关 · 开多久", target: "#durSliderWrap", hand: "drag-right",
         zoomReward: [10.3, 9.5],
-        text: () => `再把滑块<b>拉满到 60 分钟</b>，踩油门试试 →`,
+        text: () => `再把滑块<b>拉满到 60 分钟</b>，看看 1 小时能到哪 →`,
         pass: (s, evt) => evt === "dur-release" && s.durMin >= 55,
         hint: (s, evt) => (evt === "dur-release" && s.durMin < 55) ? "往右拉到底（60 分钟）试试 →" : null,
-        reward: c => `晚高峰<b>开车 1 小时</b>，能覆盖 <b>${c.area1800} km²</b>`,
+        reward: c => `晚高峰<b>开车 1 小时</b>，可覆盖 <b>${c.area1800} km²</b>`,
         nextLabel: "换个时间试试 →"
       },
       {
         id: "night", dot: 1, stage: "第 2 关 · 几点走", target: "#tlTrack", hand: "drag",
         zoomReward: [9.0, 8.3],
-        text: () => `换个时间，如果<b>凌晨 3 点开车出发</b>呢？<br><b>${isTouchDevice ? "按住往左滑" : "按住往左拖"}</b> ←`,
+        text: () => `换个时间，如果<b>凌晨 3 点出发</b>呢？<br><b>${isTouchDevice ? "按住往左滑" : "按住往左拖"}</b> ←`,
         pass: (s, evt) => evt === "time-release" && (s.timeMin / 60.0) < 5.0,
         hint: (s, evt) => (evt === "time-release" && (s.timeMin / 60.0) >= 5.0) ? "往左，凌晨在左边哦 ←" : null,
-        reward: c => `同样<b>开 1 小时车</b>，凌晨能跑出 ${c.ratioTxt}<br>晚高峰的堵车，吃掉了 <b>${c.shrink}%</b>`,
-        nextLabel: "看最后一招 →"
+        reward: c => `同样<b>开 1 小时</b>，凌晨可达面积是${c.ratioTxt}<br>晚高峰拥堵让可达面积缩小了 <b>${c.shrink}%</b>`,
+        nextLabel: "看最后一步 →"
       },
       {
-        id: "play", dot: 2, stage: "第 3 关 · 放大招", target: "#btnBreath", hand: "tap", strongRing: true,
+        id: "play", dot: 2, stage: "第 3 关 · 城市呼吸", target: "#btnBreath", hand: "tap", strongRing: true,
         zoomEnter: [9.1, 8.4],
-        text: c => `最后一招：看${c.city}马路<b>一整天的呼吸</b>`,
+        text: c => `最后一步：播放 24 小时，看${c.city}<b>一整天的呼吸</b>`,
         pass: (s, evt) => evt === "play-start",
         releaseMaskOnPass: true
       }
@@ -2148,24 +2148,36 @@
 
         hand.innerHTML = reducedMotion ? SVG_STATIC_ARROW : (isTouchDevice ? SVG_HAND_TOUCH : SVG_CURSOR_PC);
         if (step.hand === "drag" && step.target === "#tlTrack") {
+          const tlRect = document.getElementById("tlTrack").getBoundingClientRect();
           const thumbRect = document.getElementById("tlThumb").getBoundingClientRect();
-          hand.style.left = `${thumbRect.left + thumbRect.width * 0.5 - 8}px`;
+          const startX = thumbRect.left + thumbRect.width * 0.5 - 8;
+          const endX = tlRect.left + tlRect.width * 0.125;
+          hand.style.left = `${startX}px`;
           hand.style.top = `${thumbRect.top + thumbRect.height * 0.5 + 2}px`;
+          hand.style.setProperty("--drag-dx", `${Math.min(-48, Math.round(endX - startX))}px`);
           hand.className = "tut-hand show anim-drag";
         } else if (step.hand === "drag") {
           const slRect = document.getElementById("durSlider").getBoundingClientRect();
           hand.style.left = `${slRect.right - 14}px`;
           hand.style.top = `${slRect.top + slRect.height * 0.5 + 2}px`;
+          hand.style.setProperty("--drag-dx", `${-Math.round(slRect.width * 0.6)}px`);
           hand.className = "tut-hand show anim-drag";
         } else if (step.hand === "drag-right-0") {
           const slRect = document.getElementById("durSlider").getBoundingClientRect();
-          hand.style.left = `${slRect.left + 4}px`;
+          const startX = slRect.left + 4;
+          const dx = Math.max(36, Math.round(slRect.width * 0.25));
+          hand.style.left = `${startX}px`;
           hand.style.top = `${slRect.top + slRect.height * 0.5 + 2}px`;
+          hand.style.setProperty("--drag-dx", `${dx}px`);
           hand.className = "tut-hand show anim-drag-right";
         } else if (step.hand === "drag-right") {
           const slRect = document.getElementById("durSlider").getBoundingClientRect();
-          hand.style.left = `${slRect.left + slRect.width * 0.22}px`;
+          const curFrac = Math.max(0.15, Math.min(0.6, state.durMin / 60));
+          const startX = slRect.left + slRect.width * curFrac;
+          const dx = Math.max(48, Math.round(slRect.right - startX - 4));
+          hand.style.left = `${startX}px`;
           hand.style.top = `${slRect.top + slRect.height * 0.5 + 2}px`;
+          hand.style.setProperty("--drag-dx", `${dx}px`);
           hand.className = "tut-hand show anim-drag-right";
         } else {
           hand.style.left = `${r.left + r.width * 0.5 - 6}px`;
@@ -3415,18 +3427,9 @@
         enterTutStep(tutState.stepIdx + 1);
       };
       document.getElementById("btnTutSwitch").onclick = () => { endTutorial(true); openDrawer(); };
-      document.getElementById("btnTutShare").onclick = async () => {
+      document.getElementById("btnTutShare").onclick = () => {
         endTutorial(true);
-        const orig = originsById[state.originId];
-        if (navigator.share) {
-          try { await navigator.share({ title: `${manifest.city_name} · ${orig.name} 下班开车能逃多远`, url: location.href }); return; } catch {}
-        }
-        try {
-          await navigator.clipboard.writeText(location.href);
-          showToast("链接已复制，去评论区粘贴吧");
-        } catch {
-          showToast("请复制浏览器地址栏链接");
-        }
+        doShare();
       };
 
       // ---- Duration direct pointer scrub (unified with timeline scrub: smooth click glide + 1:1 drag) ----
