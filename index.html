@@ -431,21 +431,33 @@
       padding: 14px 16px 16px;
     }
     .share-preview-wrap {
-      position: relative; flex: 1 1 auto; min-height: 220px;
+      position: relative; flex: 0 0 auto;
+      height: min(66dvh, 600px); aspect-ratio: 9 / 16; max-width: 100%;
+      margin: 0 auto;
       display: flex; align-items: center; justify-content: center;
       overflow: hidden; border-radius: 14px;
-      background: rgba(4, 8, 18, 0.55);
+      background: linear-gradient(135deg, rgba(14, 22, 42, 0.9), rgba(8, 13, 26, 0.95));
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 12px 36px rgba(0, 0, 0, 0.55);
     }
     #sharePreviewImg {
-      max-width: 100%; max-height: min(68dvh, 620px);
-      width: auto; height: auto; border-radius: 12px;
-      display: none; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; border-radius: 14px;
+      opacity: 0; transition: opacity 0.26s ease;
       -webkit-touch-callout: default;
     }
-    #sharePreviewImg.ready { display: block; }
+    #sharePreviewImg.ready { opacity: 1; }
     .share-loading {
-      font-size: 13px; color: var(--muted); padding: 40px 0;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      font-size: 12.5px; color: var(--muted);
+      transition: opacity 0.2s ease;
     }
+    .share-loading::before {
+      content: ""; width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-top-color: var(--accent);
+      animation: shareSpin 0.75s linear infinite;
+    }
+    @keyframes shareSpin { to { transform: rotate(360deg); } }
     .share-hint {
       text-align: center; font-size: 11.5px; color: var(--muted);
       margin-top: 10px;
@@ -3175,7 +3187,8 @@
       const imgEl = document.getElementById("sharePreviewImg");
       const loadEl = document.getElementById("shareLoading");
       imgEl.classList.remove("ready");
-      loadEl.style.display = "block";
+      loadEl.textContent = "正在生成高清分享图…";
+      loadEl.style.display = "flex";
       document.getElementById("scrim").classList.add("open");
       modal.classList.add("open");
       try {
