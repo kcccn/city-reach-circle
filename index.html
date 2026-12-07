@@ -3195,6 +3195,12 @@
       const modal = document.getElementById("shareModal");
       const imgEl = document.getElementById("sharePreviewImg");
       const loadEl = document.getElementById("shareLoading");
+      const dlBtn = document.getElementById("btnDownloadShare");
+      if (dlBtn) {
+        dlBtn.textContent = (navigator.share && navigator.canShare) ? "转发 / 存相册" : "保存图片";
+        dlBtn.disabled = true;
+        dlBtn.style.opacity = "0.5";
+      }
       imgEl.classList.remove("ready");
       loadEl.textContent = "正在生成高清分享图…";
       loadEl.style.display = "flex";
@@ -3205,6 +3211,7 @@
         imgEl.src = dataUrl;
         imgEl.classList.add("ready");
         loadEl.style.display = "none";
+        if (dlBtn) { dlBtn.disabled = false; dlBtn.style.opacity = ""; }
       } catch (err) {
         console.error(err);
         loadEl.textContent = "生成失败，请重试";
