@@ -280,18 +280,19 @@
 
     /* ================= BOTTOM-LEFT ABOUT LINK ================= */
     .about-link {
-      width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      border: none;
       background: rgba(255, 255, 255, 0.08);
-      color: rgba(226, 232, 240, 0.78);
-      font-size: 12.5px; font-weight: 700; line-height: 1;
+      color: var(--text);
       display: inline-flex; align-items: center; justify-content: center;
       cursor: pointer; touch-action: manipulation;
-      transition: color 0.15s, background 0.15s, border-color 0.15s, transform 0.12s;
+      transition: background 0.15s, color 0.15s, transform 0.12s;
     }
-    .about-link:hover {
-      color: #fff; background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.28);
+    .about-link svg {
+      width: 15px; height: 15px; stroke: currentColor; fill: none;
+      stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
     }
+    .about-link:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
     .about-link:active { transform: scale(0.92); }
 
     /* ================= ON-MAP MARKERS & STORY TAGS ================= */
@@ -316,29 +317,30 @@
     }
     .origin-pin.loading .pin-prog-svg { opacity: 1; }
     .pin-prog-track {
-      fill: none; stroke: rgba(15, 23, 42, 0.72); stroke-width: 3.4;
+      fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 1.5;
     }
     .pin-prog-arc,
     .pin-prog-mask-arc {
-      fill: none; stroke-width: 3; stroke-linecap: round;
+      fill: none; stroke-width: 1.9; stroke-linecap: round;
       stroke-dasharray: 100.53;
       stroke-dashoffset: 88;
-      transition: stroke-dashoffset 0.16s ease-out;
+      transition: stroke-dashoffset 0.2s ease-out;
     }
     .pin-prog-arc {
       stroke: var(--accent);
-      filter: drop-shadow(0 0 3px var(--accent));
+      opacity: 0.82;
+      filter: blur(0.6px) drop-shadow(0 0 5px var(--accent));
     }
     .pin-prog-mask-arc { stroke: #ffffff; }
     .pin-prog-beam {
-      fill: none; stroke: #ffffff; stroke-width: 3.2; stroke-linecap: round;
-      stroke-dasharray: 16 84.53;
+      fill: none; stroke: #ffffff; stroke-width: 2.1; stroke-linecap: round;
+      stroke-dasharray: 18 82.53;
       stroke-dashoffset: 100.53;
-      opacity: 0.92;
-      filter: drop-shadow(0 0 4px #ffffff);
+      opacity: 0.85;
+      filter: blur(0.85px) drop-shadow(0 0 6px #ffffff);
     }
     .origin-pin.loading .pin-prog-beam {
-      animation: pinBeamFlow 1.05s linear infinite;
+      animation: pinBeamFlow 1.15s linear infinite;
     }
     @keyframes pinBeamFlow {
       from { stroke-dashoffset: 100.53; }
@@ -776,7 +778,9 @@
       <span class="hero-num" id="areaVal">--</span>
       <span class="hero-unit">km²</span>
     </div>
-    <button class="about-link" id="btnAbout" title="模型估算 · 这是怎么算的？" aria-label="模型说明">?</button>
+    <button class="about-link" id="btnAbout" title="模型估算 · 这是怎么算的？" aria-label="模型说明">
+      <svg viewBox="0 0 24 24"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </button>
     <div class="hero-story" id="heroStory"></div>
     <div class="hero-sub" id="heroSub"></div>
   </div>
