@@ -682,6 +682,10 @@
       .drawer-chip { min-height: 40px; padding: 9px 15px; font-size: 14px; border-radius: 12px; }
       .lm-dot { width: 48px; height: 48px; }
       .lm-dot::after { width: 5.5px; height: 5.5px; background: rgba(226, 232, 240, 0.42); }
+      .origin-pin {
+        width: 10px; height: 10px;
+        box-shadow: 0 0 0 2px var(--accent), 0 0 0 5.5px var(--accent-soft), 0 0 10px var(--accent);
+      }
       .hero-kpi { top: 12px; right: 12px; padding: 7px 12px; border-radius: 14px; }
       .hero-sentence { display: none; }
       .hero-num { font-size: 19px; }
@@ -3354,8 +3358,9 @@
         rebuildLandmarkMarkers();
         const pinEl = document.createElement("div");
         pinEl.className = "origin-pin";
+        const pinOffset = window.innerWidth <= 720 ? -5 : -7;
         originMarker = new AMap.Marker({
-          position: startGcj, content: pinEl, offset: new AMap.Pixel(-7, -7), zIndex: 200
+          position: startGcj, content: pinEl, offset: new AMap.Pixel(pinOffset, pinOffset), zIndex: 200
         });
         map.add(originMarker);
         await refreshScene(false, true);
