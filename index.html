@@ -1834,13 +1834,16 @@
         ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
         : '<polygon points="6,4 20,12 6,20"/>';
     }
-    function stopBreath() {
+    function stopBreath(naturalFinish = false) {
       if (!state.playingBreath) return;
       cancelAnimationFrame(breathRaf);
       state.playingBreath = false;
       setPlayIcon(false);
       Odometer.fast(false);
       refreshScene(false, false);
+      if (!naturalFinish && tutState.active && tutState.waitingPlayEnd) {
+        endTutorial(true);
+      }
     }
     function toggleBreath() {
       dismissHint();
@@ -1865,7 +1868,7 @@
         breathAccumMin += deltaMin;
         refreshScene(false, true);
         if (singleCycle && breathAccumMin >= 1440.0) {
-          stopBreath();
+          stopBreath(true);
           tutNotify("play-end");
           return;
         }
@@ -2489,13 +2492,28 @@
       document.getElementById("aboutModal").classList.remove("open");
       document.getElementById("shareModal").classList.remove("open");
     }
+    // Tutorial safety fence:
+    // - During locked steps (0..2), block stray clicks outside the active spotlight.
+    // - During final 24h breathing playback (waitingPlayEnd), any manual user takeover cleanly finishes tutorial.
+    function allowUserActionOutsideTutorial() {
+      if (!tutState.active) return true;
+      if (tutState.waitingPlayEnd) {
+        stopBreath(false);
+        endTutorial(true);
+        return true;
+      }
+      return false;
+    }
+
     function openDrawer() {
+      if (!allowUserActionOutsideTutorial()) return;
       closeOverlays();
       renderDrawerList(document.getElementById("searchOrigin").value);
       document.getElementById("scrim").classList.add("open");
       document.getElementById("originDrawer").classList.add("open");
     }
     function openAbout() {
+      if (!allowUserActionOutsideTutorial()) return;
       closeOverlays();
       document.getElementById("scrim").classList.add("open");
       document.getElementById("aboutModal").classList.add("open");
@@ -2523,6 +2541,7 @@
 
     function selectOrigin(id, fly = true) {
       if (!originsById[id]) return;
+      if (!allowUserActionOutsideTutorial()) return;
       cancelOriginGrow(false);
       cancelTimeAnim();
       state.originId = id;
@@ -3317,6 +3336,7 @@
     }
 
     async function doShare() {
+      if (!allowUserActionOutsideTutorial()) return;
       closeOverlays();
       const modal = document.getElementById("shareModal");
       const imgEl = document.getElementById("sharePreviewImg");
@@ -3503,6 +3523,7 @@
         durTrack.addEventListener("pointerdown", e => {
           if (e.button !== undefined && e.button !== 0) return;
           if (e.isPrimary === false) return;
+          if (tutState.active && tutState.waitingPlayEnd) { stopBreath(false); endTutorial(true); }
           e.preventDefault();
           cancelOriginGrow(false, true);
           dragging = true;
