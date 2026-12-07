@@ -66,7 +66,7 @@
     /* ================= TOP-RIGHT HERO KPI ================= */
     .hero-kpi {
       position: absolute; top: 20px; right: 22px; z-index: 20;
-      padding: 14px 20px; border-radius: 18px;
+      padding: 12px 18px; border-radius: 18px;
       text-align: right; pointer-events: none;
     }
     .hero-sentence {
@@ -88,12 +88,8 @@
       font-variant-numeric: tabular-nums; letter-spacing: -0.8px; color: #fff;
     }
     .hero-unit { font-size: 13px; color: var(--muted); font-weight: 500; }
-    .hero-story {
-      margin-top: 4px; font-size: 13px; font-weight: 600;
-      color: var(--accent); transition: opacity 0.35s;
-    }
-    .hero-story.dim { opacity: 0; }
-    .hero-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .hero-story,
+    .hero-sub { display: none; }
 
     /* ---- Hero KPI odometer (per-digit vertical roll, comma stays fixed) ---- */
     .hero-num .odo-col {
@@ -698,12 +694,14 @@
         width: 10px; height: 10px;
         box-shadow: 0 0 0 2px var(--accent), 0 0 0 5.5px var(--accent-soft), 0 0 10px var(--accent);
       }
-      .hero-kpi { top: 12px; right: 12px; padding: 7px 12px; border-radius: 14px; }
+      .hero-kpi {
+        top: 12px; right: 12px; height: 44px; padding: 0 15px; border-radius: 999px;
+        display: inline-flex; align-items: center;
+      }
       .hero-sentence { display: none; }
+      .hero-num-row { margin-top: 0; }
       .hero-num { font-size: 19px; }
-      .hero-unit { font-size: 11px; }
-      .hero-story { font-size: 11.5px; margin-top: 1px; }
-      .hero-sub { display: none; }
+      .hero-unit { font-size: 11.5px; }
 
       .timeline-dock {
         bottom: 12px; left: 12px; right: 12px; transform: none; width: auto;
