@@ -1842,7 +1842,7 @@
       Odometer.fast(false);
       refreshScene(false, false);
       if (!naturalFinish && tutState.active && tutState.waitingPlayEnd) {
-        endTutorial(true);
+        showLicenseCard();
       }
     }
     function toggleBreath() {
@@ -2498,9 +2498,10 @@
     function allowUserActionOutsideTutorial() {
       if (!tutState.active) return true;
       if (tutState.waitingPlayEnd) {
-        stopBreath(false);
-        endTutorial(true);
-        return true;
+        tutState.waitingPlayEnd = false;
+        stopBreath(true);
+        showLicenseCard();
+        return false;
       }
       return false;
     }
@@ -3523,7 +3524,7 @@
         durTrack.addEventListener("pointerdown", e => {
           if (e.button !== undefined && e.button !== 0) return;
           if (e.isPrimary === false) return;
-          if (tutState.active && tutState.waitingPlayEnd) { stopBreath(false); endTutorial(true); }
+          if (tutState.active && tutState.waitingPlayEnd) { stopBreath(false); return; }
           e.preventDefault();
           cancelOriginGrow(false, true);
           dragging = true;
