@@ -45,21 +45,13 @@
       pointer-events: none; z-index: 4;
     }
     .amap-logo, .amap-copyright { bottom: 6px !important; z-index: 6 !important; }
-    #map.amap-raster-dark,
-    #map.amap-raster-dark .amap-maps,
-    #map.amap-raster-dark .amap-layers {
-      background-color: #091324 !important;
-      background-image: none !important;
+    #darkBasemapFilter {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 3; display: none;
+      backdrop-filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.68) contrast(1.18) saturate(1.45);
+      -webkit-backdrop-filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.68) contrast(1.18) saturate(1.45);
     }
-    #map.amap-raster-dark .amap-layer,
-    #map.amap-raster-dark .amap-tile-container {
-      filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.68) contrast(1.18) saturate(1.45);
-      background-color: transparent !important;
-      background-image: none !important;
-      will-change: transform;
-      -webkit-backface-visibility: hidden;
-      backface-visibility: hidden;
-    }
+    #map.amap-raster-dark #darkBasemapFilter { display: block; }
 
     .glass {
       background: var(--glass);
@@ -789,6 +781,7 @@
 </head>
 <body class="is-rush">
   <div id="map"></div>
+  <div id="darkBasemapFilter"></div>
   <canvas id="glOverlay"></canvas>
 
   <!-- 1. Top-left: Clean single origin pill -->
@@ -3725,9 +3718,11 @@
         ensureDarkBasemap();
         setTimeout(ensureDarkBasemap, 600);
         setTimeout(ensureDarkBasemap, 1800);
+        const filterEl = document.getElementById("darkBasemapFilter");
         const glEl = document.getElementById("glOverlay");
         const amapMarkers = document.querySelector("#map .amap-markers");
         if (glEl && amapMarkers && amapMarkers.parentNode) {
+          if (filterEl) amapMarkers.parentNode.insertBefore(filterEl, amapMarkers);
           amapMarkers.parentNode.insertBefore(glEl, amapMarkers);
         }
         rebuildLandmarkMarkers();
