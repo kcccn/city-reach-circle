@@ -3701,22 +3701,11 @@
 
       map.on("complete", async () => {
         try { map.setMapStyle("amap://styles/darkblue"); } catch {}
-        const ensureDarkBasemap = () => {
-          const mapEl = document.getElementById("map");
-          if (!mapEl || mapEl.classList.contains("amap-raster-dark")) return;
-          const bg = getComputedStyle(mapEl).backgroundColor || "";
-          const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
-          const alpha = m && m[4] !== undefined ? Number(m[4]) : 1;
-          const lum = (m && alpha > 0.5) ? (Number(m[1]) + Number(m[2]) + Number(m[3])) : 0;
-          const nonWebgl = Boolean(window.AMap && AMap.Browser && AMap.Browser.webgl === false);
-          // Only activate dark filter when AMap actually fell back to daytime light background (#fcf9f2) or non-WebGL
-          if (lum > 350 || nonWebgl) {
-            mapEl.classList.add("amap-raster-dark");
-          }
-        };
-        ensureDarkBasemap();
-        setTimeout(ensureDarkBasemap, 600);
-        setTimeout(ensureDarkBasemap, 1800);
+        const isBiliApp = /BiliApp/i.test(navigator.userAgent || "");
+        const nonWebgl = Boolean(window.AMap && AMap.Browser && AMap.Browser.webgl === false);
+        if (isBiliApp || nonWebgl) {
+          document.getElementById("map").classList.add("amap-raster-dark");
+        }
         const filterEl = document.getElementById("darkBasemapFilter");
         const glEl = document.getElementById("glOverlay");
         const amapMarkers = document.querySelector("#map .amap-markers");
