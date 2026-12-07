@@ -292,19 +292,23 @@
     }
     .origin-pin::after {
       content: ""; position: absolute; left: 50%; top: 50%;
-      width: 34px; height: 34px; margin: -17px 0 0 -17px;
-      border-radius: 50%;
-      border: 2.5px solid rgba(255, 255, 255, 0.12);
-      border-top-color: #fff;
-      border-right-color: var(--accent);
+      width: 34px; height: 34px; border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent 0deg, transparent 140deg, var(--accent) 315deg, rgba(255, 255, 255, 0.85) 360deg);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.2px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.2px));
+      filter: blur(0.45px);
+      transform: translate(-50%, -50%) rotate(0deg);
       opacity: 0; pointer-events: none;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.22s ease;
     }
     .origin-pin.loading::after {
-      opacity: 1;
-      animation: pinOrbit 0.75s linear infinite;
+      opacity: 0.92;
+      animation: pinOrbit 0.85s linear infinite;
     }
-    @keyframes pinOrbit { to { transform: rotate(360deg); } }
+    @keyframes pinOrbit {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to   { transform: translate(-50%, -50%) rotate(360deg); }
+    }
     .lm-dot {
       width: 34px; height: 34px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
@@ -684,7 +688,7 @@
         width: 10px; height: 10px;
         box-shadow: 0 0 0 2px var(--accent), 0 0 0 5.5px var(--accent-soft), 0 0 10px var(--accent);
       }
-      .origin-pin::after { width: 28px; height: 28px; margin: -14px 0 0 -14px; border-width: 2px; }
+      .origin-pin::after { width: 28px; height: 28px; }
       .hero-kpi {
         top: 12px; right: 12px; height: 44px; padding: 0 15px;
       }
@@ -701,9 +705,10 @@
       .tl-ticks { display: none; }
       .play-btn { width: 34px; height: 34px; }
       .tl-thumb-pill { height: 20px; font-size: 10.5px; padding: 0 7px; }
-      .fab-stack { right: 12px; bottom: 146px; gap: 10px; }
+      .fab-stack { right: 12px; bottom: 162px; gap: 10px; }
       .fab-btn { width: 40px; height: 40px; }
-      .about-link { left: 12px; bottom: 146px; font-size: 10.5px; padding: 4px 8px; }
+      .about-link { left: 12px; bottom: 180px; font-size: 10.5px; padding: 4px 8px; }
+      .amap-logo, .amap-copyright { bottom: 152px !important; }
     }
   </style>
 </head>
