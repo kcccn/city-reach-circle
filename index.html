@@ -46,7 +46,8 @@
     }
     .amap-logo, .amap-copyright { bottom: 6px !important; z-index: 6 !important; }
     #map.amap-raster-dark,
-    #map.amap-raster-dark .amap-maps {
+    #map.amap-raster-dark .amap-maps,
+    #map.amap-raster-dark .amap-layers {
       background-color: #091324 !important;
       background-image: none !important;
     }
@@ -54,6 +55,10 @@
     #map.amap-raster-dark .amap-tile-container {
       filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.68) contrast(1.18) saturate(1.45);
       background-color: transparent !important;
+      background-image: none !important;
+      will-change: transform;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
     }
 
     .glass {
