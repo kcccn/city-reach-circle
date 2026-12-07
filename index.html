@@ -408,11 +408,14 @@
         width: 316px; max-height: calc(100vh - 170px);
         border-radius: 18px; padding: 14px 16px 16px;
         z-index: 35;
+        background: var(--glass);
+        backdrop-filter: blur(22px) saturate(135%);
+        -webkit-backdrop-filter: blur(22px) saturate(135%);
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
         transform: translateY(-10px) scale(0.98);
         transform-origin: top left;
         opacity: 0; pointer-events: none;
         transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
       }
       .drawer.open {
         transform: translateY(0) scale(1);
