@@ -2936,6 +2936,9 @@
       params.set("t", fmtTimeMin(state.timeMin).replace(":", ""));
       params.set("d", String(Math.round(state.durMin)));
       if (!state.compare03) params.set("cmp", "0");
+      if (/(^|\.)bilibilitoy\.com$|(^|\.)bilibili\.com$/i.test(location.hostname)) {
+        return `https://www.bilibili.com/toy/city-reach-circle/index.html?${params.toString()}`;
+      }
       return `${location.origin}${location.pathname}?${params.toString()}`;
     }
 
@@ -3344,16 +3347,17 @@
       ctx.fillText("扫码体验你的出发地", 64, qy + 104);
 
       const displayUrl = shareUrl.replace(/^https?:\/\//, "");
+      const maxUrlW = qx - 64 - 28;
       ctx.font = `500 19px ${fontMono}`;
       if (displayUrl.includes("?")) {
         const qIdx = displayUrl.indexOf("?");
         ctx.fillStyle = rgb(theme.accent, 0.94);
-        ctx.fillText(displayUrl.slice(0, qIdx), 64, qy + 142);
+        ctx.fillText(displayUrl.slice(0, qIdx), 64, qy + 142, maxUrlW);
         ctx.fillStyle = "rgba(210,222,240,0.85)";
-        ctx.fillText(displayUrl.slice(qIdx), 64, qy + 168);
+        ctx.fillText(displayUrl.slice(qIdx), 64, qy + 168, maxUrlW);
       } else {
         ctx.fillStyle = rgb(theme.accent, 0.94);
-        ctx.fillText(displayUrl, 64, qy + 148);
+        ctx.fillText(displayUrl, 64, qy + 148, maxUrlW);
       }
 
       ctx.font = `400 17px ${fontSans}`;
