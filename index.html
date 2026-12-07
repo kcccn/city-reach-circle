@@ -1333,8 +1333,8 @@
       if (originPackPromises.has(packKey)) return originPackPromises.get(packKey);
       syncPinProgress(packKey, 0.12);
       const p = (async () => {
-        const res = await fetch(`./data/${cityFolder}/fields/${originId}.f8z`);
-        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${originId}.f8z`);
+        const res = await fetch(`./data/${cityFolder}/fields/${originId}.bin`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${originId}.bin`);
         const total = Number(res.headers.get("content-length")) || 0;
         const ds = new DecompressionStream("gzip");
         let stream;
