@@ -45,9 +45,15 @@
       pointer-events: none; z-index: 4;
     }
     .amap-logo, .amap-copyright { bottom: 6px !important; z-index: 6 !important; }
+    #map.amap-raster-dark,
+    #map.amap-raster-dark .amap-maps {
+      background-color: #091324 !important;
+      background-image: none !important;
+    }
     #map.amap-raster-dark .amap-layer,
     #map.amap-raster-dark .amap-tile-container {
       filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.68) contrast(1.18) saturate(1.45);
+      background-color: transparent !important;
     }
 
     .glass {
@@ -3698,7 +3704,7 @@
         try { map.setMapStyle("amap://styles/darkblue"); } catch {}
         const ensureDarkBasemap = () => {
           const mapEl = document.getElementById("map");
-          if (!mapEl) return;
+          if (!mapEl || mapEl.classList.contains("amap-raster-dark")) return;
           const bg = getComputedStyle(mapEl).backgroundColor || "";
           const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
           const lum = m ? (Number(m[1]) + Number(m[2]) + Number(m[3])) : 0;
