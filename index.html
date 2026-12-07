@@ -65,7 +65,8 @@
     .pill-btn:hover { background: rgba(18, 28, 48, 0.88); }
     .pill-btn:active { transform: scale(0.97); }
     .pill-btn .sep { color: rgba(148, 163, 184, 0.45); font-weight: 400; }
-    .pill-btn .caret { width: 14px; height: 14px; opacity: 0.65; }
+    .pill-btn .caret { width: 14px; height: 14px; opacity: 0.65; transition: transform 0.22s ease; }
+    .pill-btn.open .caret { transform: rotate(180deg); }
 
     /* ================= TOP-RIGHT HERO KPI ================= */
     .hero-kpi {
@@ -401,6 +402,24 @@
       box-shadow: 0 -16px 60px rgba(0, 0, 0, 0.65);
     }
     .drawer.open { transform: translate(-50%, 0); }
+    @media (min-width: 721px) {
+      .drawer {
+        left: 22px; top: 70px; bottom: auto;
+        width: 316px; max-height: calc(100vh - 170px);
+        border-radius: 18px; padding: 14px 16px 16px;
+        z-index: 35;
+        transform: translateY(-10px) scale(0.98);
+        transform-origin: top left;
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .drawer.open {
+        transform: translateY(0) scale(1);
+        opacity: 1; pointer-events: auto;
+      }
+      .drawer-handle { display: none; }
+    }
     .drawer-handle {
       width: 36px; height: 4px; border-radius: 99px;
       background: rgba(148, 163, 184, 0.35); margin: 0 auto;
@@ -2490,6 +2509,7 @@
     function closeOverlays() {
       const shareOpen = document.getElementById("shareModal").classList.contains("open");
       document.getElementById("originDrawer").classList.remove("open");
+      document.getElementById("btnOrigin").classList.remove("open");
       document.getElementById("aboutModal").classList.remove("open");
       document.getElementById("shareModal").classList.remove("open");
       if (shareOpen && returnToLicenseAfterShare) {
@@ -2516,10 +2536,19 @@
 
     function openDrawer() {
       if (!allowUserActionOutsideTutorial()) return;
+      const isDesktop = window.innerWidth > 720;
+      const drawer = document.getElementById("originDrawer");
+      const btn = document.getElementById("btnOrigin");
+      if (isDesktop && drawer.classList.contains("open")) {
+        drawer.classList.remove("open");
+        btn.classList.remove("open");
+        return;
+      }
       closeOverlays();
       renderDrawerList(document.getElementById("searchOrigin").value);
-      document.getElementById("scrim").classList.add("open");
-      document.getElementById("originDrawer").classList.add("open");
+      if (!isDesktop) document.getElementById("scrim").classList.add("open");
+      drawer.classList.add("open");
+      btn.classList.add("open");
     }
     function openAbout() {
       if (!allowUserActionOutsideTutorial()) return;
@@ -2544,7 +2573,14 @@
         `;
       }).join("");
       box.querySelectorAll(".drawer-chip").forEach(b => {
-        b.onclick = () => { closeOverlays(); selectOrigin(b.dataset.id, true); };
+        b.onclick = () => {
+          if (window.innerWidth <= 720) {
+            closeOverlays();
+          } else {
+            box.querySelectorAll(".drawer-chip").forEach(x => x.classList.toggle("active", x === b));
+          }
+          selectOrigin(b.dataset.id, true);
+        };
       });
     }
 
@@ -2555,6 +2591,9 @@
       cancelTimeAnim();
       state.originId = id;
       state.refOpacity = 1.0;
+      document.querySelectorAll("#drawerList .drawer-chip").forEach(b => {
+        b.classList.toggle("active", b.dataset.id === id);
+      });
       document.getElementById("heroStory").classList.remove("dim");
       updateAreaCurveSvg();
       preloadOriginAll24(id);
