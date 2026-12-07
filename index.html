@@ -66,30 +66,20 @@
     /* ================= TOP-RIGHT HERO KPI ================= */
     .hero-kpi {
       position: absolute; top: 20px; right: 22px; z-index: 20;
-      padding: 12px 18px; border-radius: 18px;
+      height: 42px; padding: 0 18px; border-radius: 999px;
+      display: inline-flex; align-items: center;
       text-align: right; pointer-events: none;
     }
-    .hero-sentence {
-      font-size: 12.5px; color: var(--muted); letter-spacing: 0.2px;
-      font-variant-numeric: tabular-nums;
-      display: flex; align-items: center; justify-content: flex-end; gap: 6px;
-    }
-    .hero-sentence strong {
-      color: var(--text); font-weight: 700;
-    }
-    .hero-sentence .sep { color: rgba(148, 163, 184, 0.4); }
-    .hero-sentence .state-badge {
-      color: var(--accent); font-weight: 700;
-    }
+    .hero-sentence,
+    .hero-prefix { display: none; }
     .hero-num-row {
-      display: flex; align-items: baseline; justify-content: flex-end; gap: 6px;
-      margin-top: 4px;
+      display: flex; align-items: baseline; justify-content: flex-end; gap: 5px;
     }
     .hero-num {
-      font-size: 34px; font-weight: 800; line-height: 1.08;
-      font-variant-numeric: tabular-nums; letter-spacing: -0.8px; color: #fff;
+      font-size: 22px; font-weight: 800; line-height: 1.08;
+      font-variant-numeric: tabular-nums; letter-spacing: -0.5px; color: #fff;
     }
-    .hero-unit { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .hero-unit { font-size: 12.5px; color: var(--muted); font-weight: 500; }
     .hero-story,
     .hero-sub { display: none; }
 
@@ -697,12 +687,8 @@
         box-shadow: 0 0 0 2px var(--accent), 0 0 0 5.5px var(--accent-soft), 0 0 10px var(--accent);
       }
       .hero-kpi {
-        top: 12px; right: 12px; height: 44px; padding: 0 15px; border-radius: 999px;
-        display: inline-flex; align-items: center;
+        top: 12px; right: 12px; height: 44px; padding: 0 15px;
       }
-      .hero-sentence { display: none; }
-      .hero-prefix { display: none; }
-      .hero-num-row { margin-top: 0; }
       .hero-num { font-size: 19px; }
       .hero-unit { font-size: 11.5px; }
 
