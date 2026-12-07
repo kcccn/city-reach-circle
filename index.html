@@ -62,6 +62,15 @@
     .pill-btn:active { transform: scale(0.97); }
     .pill-btn .sep { color: rgba(148, 163, 184, 0.45); font-weight: 400; }
     .pill-btn .caret { width: 14px; height: 14px; opacity: 0.65; }
+    .pill-btn .pill-spin {
+      display: none; width: 13px; height: 13px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-top-color: var(--accent);
+      animation: shareSpin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    .pill-btn.loading .pill-spin { display: inline-block; }
+    .pill-btn.loading .caret { display: none; }
 
     /* ================= TOP-RIGHT HERO KPI ================= */
     .hero-kpi {
@@ -723,6 +732,7 @@
       <span id="cityNameText">北京</span>
       <span class="sep">·</span>
       <span id="originNameText">中关村</span>
+      <span class="pill-spin" aria-hidden="true"></span>
       <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
     </button>
   </div>
@@ -1608,11 +1618,21 @@
       const keyA = `${reqCity}/${reqOrigin}_${String(h0).padStart(2, "0")}`;
       const keyB = `${reqCity}/${reqOrigin}_${String(h1).padStart(2, "0")}`;
       const keyRef = `${reqCity}/${reqOrigin}_03`;
-      const [imgA, imgB, imgRef] = await Promise.all([
-        loadFieldImage(reqOrigin, h0),
-        loadFieldImage(reqOrigin, h1),
-        loadFieldImage(reqOrigin, 3)
-      ]);
+      const originBtn = document.getElementById("btnOrigin");
+      const needFetch = !imgCache.has(keyA) || !imgCache.has(keyB) || !imgCache.has(keyRef);
+      if (originBtn) originBtn.classList.toggle("loading", needFetch);
+      let imgA, imgB, imgRef;
+      try {
+        [imgA, imgB, imgRef] = await Promise.all([
+          loadFieldImage(reqOrigin, h0),
+          loadFieldImage(reqOrigin, h1),
+          loadFieldImage(reqOrigin, 3)
+        ]);
+      } finally {
+        if (originBtn && state.originId === reqOrigin && state.cityId === reqCity) {
+          originBtn.classList.remove("loading");
+        }
+      }
       // Drop stale async loads if the user already switched to another origin/city
       if (state.originId !== reqOrigin || state.cityId !== reqCity) return;
       glRenderer.setBbox(orig.bbox_wgs, manifest.grid_size);
