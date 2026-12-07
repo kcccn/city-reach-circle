@@ -2486,11 +2486,19 @@
     });
 
     // ---- Drawer & Modals ----
+    let returnToLicenseAfterShare = false;
     function closeOverlays() {
-      document.getElementById("scrim").classList.remove("open");
+      const shareOpen = document.getElementById("shareModal").classList.contains("open");
       document.getElementById("originDrawer").classList.remove("open");
       document.getElementById("aboutModal").classList.remove("open");
       document.getElementById("shareModal").classList.remove("open");
+      if (shareOpen && returnToLicenseAfterShare) {
+        returnToLicenseAfterShare = false;
+        document.getElementById("scrim").classList.add("open");
+        document.getElementById("tutLicenseCard").classList.add("open");
+        return;
+      }
+      document.getElementById("scrim").classList.remove("open");
     }
     // Tutorial safety fence:
     // - During locked steps (0..2), block stray clicks outside the active spotlight.
@@ -3336,9 +3344,14 @@
       return latestShareDataUrl;
     }
 
-    async function doShare() {
-      if (!allowUserActionOutsideTutorial()) return;
-      closeOverlays();
+    async function doShare(fromLicense = false) {
+      if (!fromLicense && !allowUserActionOutsideTutorial()) return;
+      if (fromLicense) {
+        returnToLicenseAfterShare = true;
+        document.getElementById("tutLicenseCard").classList.remove("open");
+      } else {
+        closeOverlays();
+      }
       const modal = document.getElementById("shareModal");
       const imgEl = document.getElementById("sharePreviewImg");
       const loadEl = document.getElementById("shareLoading");
@@ -3434,6 +3447,10 @@
       document.getElementById("btnCloseAbout").onclick = closeOverlays;
       document.getElementById("btnReplayTut").onclick = () => startTutorial(true);
       document.getElementById("scrim").onclick = () => {
+        if (document.getElementById("shareModal").classList.contains("open")) {
+          closeOverlays();
+          return;
+        }
         if (tutState.active && (tutState.stepId === "welcome" || tutState.stepId === "license")) return;
         closeOverlays();
       };
@@ -3447,10 +3464,13 @@
         if (!tutState.active || !tutState.inReward) return;
         enterTutStep(tutState.stepIdx + 1);
       };
-      document.getElementById("btnTutSwitch").onclick = () => { endTutorial(true); openDrawer(); };
-      document.getElementById("btnTutShare").onclick = () => {
+      document.getElementById("btnTutSwitch").onclick = () => {
+        returnToLicenseAfterShare = false;
         endTutorial(true);
-        doShare();
+        openDrawer();
+      };
+      document.getElementById("btnTutShare").onclick = () => {
+        doShare(true);
       };
 
       // ---- Duration direct pointer scrub (unified with timeline scrub: smooth click glide + 1:1 drag) ----
@@ -3566,8 +3586,8 @@
         state.refOpacity = 1.0;
         refreshScene(false);
       };
-      document.getElementById("btnShareDesktop").onclick = doShare;
-      document.getElementById("btnShareMobile").onclick = doShare;
+      document.getElementById("btnShareDesktop").onclick = () => doShare(false);
+      document.getElementById("btnShareMobile").onclick = () => doShare(false);
       document.getElementById("btnCloseShare").onclick = closeOverlays;
       document.getElementById("btnCopyShareUrl").onclick = async () => {
         const url = latestShareUrl || buildShareUrl();
