@@ -2124,9 +2124,11 @@
       const hx = r.left - pad, hy = r.top - pad, hw = r.width + pad * 2, hh = r.height + pad * 2;
       const rad = Math.min(22, hh / 2);
 
-      // Cut out target control + keep center map canvas bright (so isochrone is never dimmed!)
-      const mapTop = vw <= 720 ? 64 : 84;
-      const mapBot = vw <= 720 ? vh - 148 : vh - 134;
+      // Cut out target control + keep center map canvas bright without ever overlapping targetHole (evenodd safe)
+      const dockEl = document.querySelector(".timeline-dock");
+      const dockTop = dockEl ? dockEl.getBoundingClientRect().top : (vh - 165);
+      const mapTop = vw <= 720 ? 64 : 76;
+      const mapBot = Math.min(hy - 8, dockTop - 10);
       const mapPadX = vw <= 720 ? 10 : 28;
       const mapHole = (mapBot > mapTop + 120)
         ? roundedRectPath(mapPadX, mapTop, vw - mapPadX * 2, mapBot - mapTop, 22)
