@@ -39,11 +39,14 @@
       pointer-events: none; z-index: 4;
     }
     .amap-logo, .amap-copyright {
-      bottom: 4px !important; opacity: 0.48 !important; z-index: 6 !important;
+      bottom: 4px !important; opacity: 0.62 !important; z-index: 6 !important;
       transform: scale(0.78); transform-origin: left bottom;
     }
-    .amap-logo img { filter: brightness(0) invert(1) !important; }
-    .amap-copyright { color: rgba(226, 232, 240, 0.78) !important; text-shadow: none !important; }
+    .amap-logo img { filter: invert(1) hue-rotate(180deg) !important; }
+    .amap-copyright {
+      left: 62px !important;
+      color: rgba(226, 232, 240, 0.78) !important; text-shadow: none !important;
+    }
 
     .glass {
       background: var(--glass);
@@ -71,8 +74,8 @@
     /* ================= TOP-RIGHT HERO KPI ================= */
     .hero-kpi {
       position: absolute; top: 20px; right: 22px; z-index: 20;
-      height: 42px; padding: 0 10px 0 18px; border-radius: 999px;
-      display: inline-flex; align-items: center; gap: 10px;
+      height: 42px; padding: 0 0 0 18px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px;
       text-align: right;
     }
     .hero-sentence,
@@ -280,20 +283,19 @@
 
     /* ================= BOTTOM-LEFT ABOUT LINK ================= */
     .about-link {
-      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
-      border: none;
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
+      width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+      border: none; background: transparent;
+      color: var(--muted);
       display: inline-flex; align-items: center; justify-content: center;
       cursor: pointer; touch-action: manipulation;
-      transition: background 0.15s, color 0.15s, transform 0.12s;
+      transition: color 0.15s, background 0.15s, transform 0.14s;
     }
     .about-link svg {
-      width: 15px; height: 15px; stroke: currentColor; fill: none;
+      width: 19px; height: 19px; stroke: currentColor; fill: none;
       stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
     }
-    .about-link:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
-    .about-link:active { transform: scale(0.92); }
+    .about-link:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
+    .about-link:active { transform: scale(0.94); }
 
     /* ================= ON-MAP MARKERS & STORY TAGS ================= */
     .origin-pin {
@@ -317,27 +319,28 @@
     }
     .origin-pin.loading .pin-prog-svg { opacity: 1; }
     .pin-prog-track {
-      fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 1.5;
+      fill: none; stroke: var(--accent-soft); stroke-width: 3.2;
+      opacity: 0.35; filter: blur(1.6px);
     }
     .pin-prog-arc,
     .pin-prog-mask-arc {
-      fill: none; stroke-width: 1.9; stroke-linecap: round;
+      fill: none; stroke-width: 3.2; stroke-linecap: round;
       stroke-dasharray: 100.53;
       stroke-dashoffset: 88;
-      transition: stroke-dashoffset 0.2s ease-out;
+      transition: stroke-dashoffset 0.22s ease-out;
     }
     .pin-prog-arc {
       stroke: var(--accent);
-      opacity: 0.82;
-      filter: blur(0.6px) drop-shadow(0 0 5px var(--accent));
+      opacity: 0.62;
+      filter: blur(1.8px) drop-shadow(0 0 7px var(--accent));
     }
     .pin-prog-mask-arc { stroke: #ffffff; }
     .pin-prog-beam {
-      fill: none; stroke: #ffffff; stroke-width: 2.1; stroke-linecap: round;
-      stroke-dasharray: 18 82.53;
+      fill: none; stroke: #ffffff; stroke-width: 2.8; stroke-linecap: round;
+      stroke-dasharray: 22 78.53;
       stroke-dashoffset: 100.53;
-      opacity: 0.85;
-      filter: blur(0.85px) drop-shadow(0 0 6px #ffffff);
+      opacity: 0.68;
+      filter: blur(2.0px) drop-shadow(0 0 8px #ffffff);
     }
     .origin-pin.loading .pin-prog-beam {
       animation: pinBeamFlow 1.15s linear infinite;
@@ -727,8 +730,9 @@
       }
       .pin-prog-svg { width: 32px; height: 32px; }
       .hero-kpi {
-        top: 12px; right: 12px; height: 44px; padding: 0 10px 0 15px; gap: 8px;
+        top: 12px; right: 12px; height: 44px; padding: 0 2px 0 15px; gap: 2px;
       }
+      .about-link { width: 40px; height: 40px; }
       .hero-num { font-size: 19px; }
       .hero-unit { font-size: 11.5px; }
 
@@ -747,6 +751,7 @@
       .amap-logo, .amap-copyright {
         bottom: 2px !important; transform: scale(0.72); transform-origin: left bottom;
       }
+      .amap-copyright { left: 56px !important; }
     }
   </style>
 </head>
@@ -779,7 +784,7 @@
       <span class="hero-unit">km²</span>
     </div>
     <button class="about-link" id="btnAbout" title="模型估算 · 这是怎么算的？" aria-label="模型说明">
-      <svg viewBox="0 0 24 24"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.4-2.6 3.5"/><line x1="12" y1="16.8" x2="12.01" y2="16.8"/></svg>
     </button>
     <div class="hero-story" id="heroStory"></div>
     <div class="hero-sub" id="heroSub"></div>
