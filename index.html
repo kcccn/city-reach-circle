@@ -290,24 +290,32 @@
       box-shadow: 0 0 0 3px var(--accent), 0 0 0 9px var(--accent-soft), 0 0 18px var(--accent);
       pointer-events: none;
     }
-    .origin-pin::after {
-      content: ""; position: absolute; left: 50%; top: 50%;
-      width: 34px; height: 34px; border-radius: 50%;
-      background: conic-gradient(from 0deg, transparent 0deg, transparent 140deg, var(--accent) 315deg, rgba(255, 255, 255, 0.85) 360deg);
-      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.2px));
-      mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.2px));
-      filter: blur(0.45px);
-      transform: translate(-50%, -50%) rotate(0deg);
+    .pin-prog-svg {
+      position: absolute; left: 50%; top: 50%;
+      width: 38px; height: 38px;
+      transform: translate(-50%, -50%) rotate(-90deg);
       opacity: 0; pointer-events: none;
       transition: opacity 0.22s ease;
+      overflow: visible;
     }
-    .origin-pin.loading::after {
-      opacity: 0.92;
-      animation: pinOrbit 0.85s linear infinite;
+    .origin-pin.loading .pin-prog-svg {
+      opacity: 1;
+      animation: pinOrbit 2.2s linear infinite;
+    }
+    .pin-prog-track {
+      fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 2.2;
+    }
+    .pin-prog-arc {
+      fill: none; stroke: var(--accent); stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-dasharray: 100.53;
+      stroke-dashoffset: 88;
+      filter: drop-shadow(0 0 3.5px var(--accent));
+      transition: stroke-dashoffset 0.16s ease-out;
     }
     @keyframes pinOrbit {
-      from { transform: translate(-50%, -50%) rotate(0deg); }
-      to   { transform: translate(-50%, -50%) rotate(360deg); }
+      from { transform: translate(-50%, -50%) rotate(-90deg); }
+      to   { transform: translate(-50%, -50%) rotate(270deg); }
     }
     .lm-dot {
       width: 34px; height: 34px; border-radius: 50%;
@@ -688,7 +696,7 @@
         width: 10px; height: 10px;
         box-shadow: 0 0 0 2px var(--accent), 0 0 0 5.5px var(--accent-soft), 0 0 10px var(--accent);
       }
-      .origin-pin::after { width: 28px; height: 28px; }
+      .pin-prog-svg { width: 32px; height: 32px; }
       .hero-kpi {
         top: 12px; right: 12px; height: 44px; padding: 0 15px;
       }
@@ -1277,16 +1285,53 @@
       return "晚间回落";
     }
     const originPackPromises = new Map();
+    const originPackProgress = new Map();
+    function syncPinProgress(packKey, pct) {
+      originPackProgress.set(packKey, pct);
+      if (`${state.cityId}/${state.originId}` !== packKey) return;
+      const pinEl = originMarker ? originMarker.getContent() : null;
+      const arc = pinEl ? pinEl.querySelector(".pin-prog-arc") : null;
+      if (arc) {
+        const clamped = Math.max(0.10, Math.min(1, pct));
+        arc.style.strokeDashoffset = (100.53 * (1 - clamped)).toFixed(2);
+      }
+    }
     function loadOriginPack(originId) {
       const cityId = state.cityId;
       const cityFolder = state.cityFolder;
       const packKey = `${cityId}/${originId}`;
       if (originPackPromises.has(packKey)) return originPackPromises.get(packKey);
+      syncPinProgress(packKey, 0.12);
       const p = (async () => {
         const res = await fetch(`./data/${cityFolder}/fields/${originId}.f8z`);
         if (!res.ok) throw new Error(`HTTP ${res.status} loading ${originId}.f8z`);
+        const total = Number(res.headers.get("content-length")) || 0;
         const ds = new DecompressionStream("gzip");
-        const stream = res.body ? res.body.pipeThrough(ds) : (await res.blob()).stream().pipeThrough(ds);
+        let stream;
+        if (res.body && typeof res.body.getReader === "function") {
+          const reader = res.body.getReader();
+          let loaded = 0;
+          const tracked = new ReadableStream({
+            async pull(controller) {
+              const { done, value } = await reader.read();
+              if (done) {
+                syncPinProgress(packKey, 0.96);
+                controller.close();
+                return;
+              }
+              loaded += value.byteLength;
+              const pct = total > 0
+                ? Math.min(0.94, 0.12 + (loaded / total) * 0.82)
+                : Math.min(0.92, 0.12 + (1 - Math.exp(-loaded / 310000)) * 0.80);
+              syncPinProgress(packKey, pct);
+              controller.enqueue(value);
+            },
+            cancel() { return reader.cancel(); }
+          });
+          stream = tracked.pipeThrough(ds);
+        } else {
+          stream = (await res.blob()).stream().pipeThrough(ds);
+        }
         const ab = await new Response(stream).arrayBuffer();
         const bytes = new Uint8Array(ab);
         const gSize = (manifest && manifest.grid_size) || 384;
@@ -1302,8 +1347,10 @@
           const hh = String(h).padStart(2, "0");
           imgCache.set(`${cityId}/${originId}_${hh}`, bytes.subarray(h * frameLen, (h + 1) * frameLen));
         }
+        syncPinProgress(packKey, 1.0);
       })().catch((err) => {
         originPackPromises.delete(packKey);
+        originPackProgress.delete(packKey);
         throw err;
       });
       originPackPromises.set(packKey, p);
@@ -1610,6 +1657,8 @@
       if (pinEl && pinEl.classList) pinEl.classList.remove("loading");
       let spinTimer = 0;
       if (needFetch && pinEl && pinEl.classList) {
+        const packKey = `${reqCity}/${reqOrigin}`;
+        syncPinProgress(packKey, originPackProgress.get(packKey) || 0.12);
         spinTimer = setTimeout(() => {
           if (state.originId === reqOrigin && state.cityId === reqCity) {
             pinEl.classList.add("loading");
@@ -3518,6 +3567,7 @@
         rebuildLandmarkMarkers();
         const pinEl = document.createElement("div");
         pinEl.className = "origin-pin";
+        pinEl.innerHTML = `<svg class="pin-prog-svg" viewBox="0 0 40 40"><circle class="pin-prog-track" cx="20" cy="20" r="16"/><circle class="pin-prog-arc" cx="20" cy="20" r="16"/></svg>`;
         const pinOffset = window.innerWidth <= 720 ? -5 : -7;
         originMarker = new AMap.Marker({
           position: startGcj, content: pinEl, offset: new AMap.Pixel(pinOffset, pinOffset), zIndex: 200
