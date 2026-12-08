@@ -520,6 +520,28 @@
       text-align: center; font-size: 11.5px; color: var(--muted);
       margin-top: 10px;
     }
+    .share-hint.mobile-primary {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      letter-spacing: 0.2px;
+    }
+    .share-url-fallback {
+      display: none;
+      width: 100%;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.86);
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+    .share-url-fallback.show { display: block; }
 
     .toast {
       position: fixed; top: 22px; left: 50%; transform: translateX(-50%) translateY(-14px);
@@ -911,7 +933,8 @@
       <img id="sharePreviewImg" alt="驾车等时圈分享海报" />
       <div class="share-loading" id="shareLoading">正在生成高清分享图…</div>
     </div>
-    <div class="share-hint">长按图片可直接保存或转发</div>
+    <div class="share-hint" id="shareHint">右键图片也可另存为或复制</div>
+    <input class="share-url-fallback" id="shareUrlFallback" type="text" readonly aria-label="分享链接" />
     <div class="modal-btn-row">
       <button class="modal-close" id="btnDownloadShare" style="background:var(--accent-soft);color:var(--accent)">保存图片</button>
       <button class="modal-close" id="btnCopyShareUrl">复制链接</button>
@@ -2924,10 +2947,55 @@
     // =========================================================================
     const basemapImgCache = new Map();
     let latestShareDataUrl = "";
-    let latestShareFile = null;
-    let latestShareTitle = "";
     let latestShareUrl = "";
     let latestShareFilename = "reach-circle.png";
+
+    function isMobileShareClient() {
+      return Boolean(
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+        /Android|iPhone|iPad|iPod|Mobile|MicroMessenger|BiliApp/i.test(navigator.userAgent || "")
+      );
+    }
+
+    function copyTextViaExecCommand(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "-9999px";
+      ta.style.opacity = "0";
+      ta.style.fontSize = "16px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      ta.remove();
+      return ok;
+    }
+
+    async function copyTextToClipboard(text) {
+      const inIframe = (() => {
+        try { return window.self !== window.top; } catch { return true; }
+      })();
+      if (inIframe && copyTextViaExecCommand(text)) return true;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          // fall through to execCommand
+        }
+      }
+      if (!inIframe && copyTextViaExecCommand(text)) return true;
+      return false;
+    }
 
     function loadBasemapImage(cityFolder) {
       if (basemapImgCache.has(cityFolder)) return Promise.resolve(basemapImgCache.get(cityFolder));
@@ -3380,24 +3448,8 @@
       drawThemedQrCanvas(ctx, qrMat, qx, qy, qrSize, theme);
 
       latestShareUrl = shareUrl;
-      latestShareTitle = `${manifest.city_name} · ${orig.name} ${tStr} 出发`;
       latestShareFilename = `${manifest.city_name}_${orig.name}_${tStr.replace(":", "")}_${Math.round(state.durMin)}min.png`;
       latestShareDataUrl = canvas.toDataURL("image/png");
-      latestShareFile = await new Promise((resolve) => {
-        if (!canvas.toBlob) { resolve(null); return; }
-        canvas.toBlob((blob) => {
-          try {
-            resolve(blob ? new File([blob], latestShareFilename, { type: "image/png" }) : null);
-          } catch {
-            resolve(null);
-          }
-        }, "image/png");
-      });
-      const canNativeShare = Boolean(
-        latestShareFile && navigator.share && navigator.canShare && navigator.canShare({ files: [latestShareFile] })
-      );
-      const dlBtn = document.getElementById("btnDownloadShare");
-      if (dlBtn) dlBtn.textContent = canNativeShare ? "转发 / 存相册" : "保存图片";
       return latestShareDataUrl;
     }
 
@@ -3413,8 +3465,22 @@
       const imgEl = document.getElementById("sharePreviewImg");
       const loadEl = document.getElementById("shareLoading");
       const dlBtn = document.getElementById("btnDownloadShare");
+      const hintEl = document.getElementById("shareHint");
+      const urlFallbackEl = document.getElementById("shareUrlFallback");
+      const mobile = isMobileShareClient();
+      if (urlFallbackEl) {
+        urlFallbackEl.classList.remove("show");
+        urlFallbackEl.value = "";
+      }
+      if (hintEl) {
+        hintEl.classList.toggle("mobile-primary", mobile);
+        hintEl.textContent = mobile
+          ? "长按上方图片 · 保存到相册或转发"
+          : "右键图片也可另存为或复制";
+      }
       if (dlBtn) {
-        dlBtn.textContent = (navigator.share && navigator.canShare) ? "转发 / 存相册" : "保存图片";
+        dlBtn.style.display = mobile ? "none" : "";
+        dlBtn.textContent = "保存图片";
         dlBtn.disabled = true;
         dlBtn.style.opacity = "0.5";
       }
@@ -3428,7 +3494,7 @@
         imgEl.src = dataUrl;
         imgEl.classList.add("ready");
         loadEl.style.display = "none";
-        if (dlBtn) { dlBtn.disabled = false; dlBtn.style.opacity = ""; }
+        if (dlBtn && !mobile) { dlBtn.disabled = false; dlBtn.style.opacity = ""; }
       } catch (err) {
         console.error(err);
         loadEl.textContent = "生成失败，请重试";
@@ -3648,22 +3714,26 @@
       document.getElementById("btnCloseShare").onclick = closeOverlays;
       document.getElementById("btnCopyShareUrl").onclick = async () => {
         const url = latestShareUrl || buildShareUrl();
-        try {
-          await navigator.clipboard.writeText(url);
+        const copied = await copyTextToClipboard(url);
+        if (copied) {
           showToast("已复制当前场景链接");
-        } catch {
-          showToast("请长按或复制地址栏链接");
+          return;
         }
+        const fallbackEl = document.getElementById("shareUrlFallback");
+        if (fallbackEl) {
+          fallbackEl.value = url;
+          fallbackEl.classList.add("show");
+          fallbackEl.focus();
+          fallbackEl.select();
+          fallbackEl.setSelectionRange(0, url.length);
+        }
+        showToast(isMobileShareClient() ? "请长按上方链接全选复制" : "请按 Ctrl+C 复制上方链接");
       };
-      document.getElementById("btnDownloadShare").onclick = async () => {
+      document.getElementById("btnDownloadShare").onclick = () => {
         if (!latestShareDataUrl) return;
-        if (latestShareFile && navigator.share && navigator.canShare && navigator.canShare({ files: [latestShareFile] })) {
-          try {
-            await navigator.share({ files: [latestShareFile], title: latestShareTitle });
-            return;
-          } catch (err) {
-            if (err && err.name === "AbortError") return;
-          }
+        if (isMobileShareClient()) {
+          showToast("请长按上方图片保存到相册或转发");
+          return;
         }
         const a = document.createElement("a");
         a.href = latestShareDataUrl;
@@ -3671,7 +3741,7 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        showToast("已开始保存，手机端也可长按图片存相册");
+        showToast("已开始保存高清海报");
       };
 
       const startOrig = originsById[state.originId];
