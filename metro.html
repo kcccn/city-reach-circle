@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>北京 · 地铁等时图 / 10 分钟步行覆盖</title>
+<style>
+  :root {
+    --bg: #060b16;
+    --glass: rgba(8, 13, 26, 0.78);
+    --glass-strong: rgba(8, 13, 26, 0.92);
+    --border: rgba(120, 190, 255, 0.16);
+    --border-strong: rgba(120, 190, 255, 0.3);
+    --text: #e8f2ff;
+    --muted: #8fa8c4;
+    --accent: #67e8f9;
+    --accent-2: #38bdf8;
+    --violet: #818cf8;
+    --magenta: #e879f9;
+    --coral: #fb7185;
+    --amber: #fbbf24;
+    --emerald: #10b981;
+    --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  button { font-family: inherit; color: inherit; }
+
+  #map { position: fixed; inset: 0; background: var(--bg); cursor: grab; touch-action: none; }
+  #map:active { cursor: grabbing; }
+  body.fallback #map {
+    background: radial-gradient(circle at 50% 45%, #0b1526 0%, #060b16 72%);
+  }
+  .map-ctls {
+    position: fixed; right: 16px; top: 50%; z-index: 9;
+    transform: translateY(-30%);
+    display: none; flex-direction: column; gap: 8px;
+    pointer-events: auto;
+  }
+  body.fallback .map-ctls { display: flex; }
+  .map-ctls button {
+    width: 34px; height: 34px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--glass);
+    color: var(--text); font-size: 18px; line-height: 1; cursor: pointer;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  }
+  .map-ctls button:active { background: rgba(56, 189, 248, 0.25); }
+  @media (max-width: 760px) {
+    .map-ctls { right: 10px; }
+    .map-ctls button { width: 30px; height: 30px; font-size: 16px; }
+  }
+  #overlayCanvas {
+    position: fixed; inset: 0; z-index: 1;
+    pointer-events: none;
+  }
+  .amap-logo, .amap-copyright { z-index: 6 !important; opacity: 0.75; }
+
+  /* ---------- HUD scaffold ---------- */
+  #hud {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 18px; gap: 14px;
+    pointer-events: none;
+  }
+  .panel {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.38);
+    pointer-events: auto;
+  }
+  .toprow {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 12px; min-height: 0;
+  }
+  .left-col {
+    display: flex; flex-direction: column; gap: 10px;
+    max-width: 330px; min-width: 0;
+  }
+  .right-col {
+    display: flex; flex-direction: column; gap: 10px;
+    align-items: flex-end; max-width: 330px;
+  }
+
+  /* ---------- brand ---------- */
+  .brand { display: flex; align-items: center; gap: 12px; padding: 11px 16px 11px 12px; }
+  .brand-badge {
+    width: 40px; height: 40px; border-radius: 12px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    font-size: 20px; font-weight: 800; color: #06111f;
+    background: linear-gradient(135deg, #67e8f9, #38bdf8 55%, #818cf8);
+    box-shadow: 0 0 22px rgba(103, 232, 249, 0.35);
+  }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
+  .brand p {
+    margin: 3px 0 0; font-size: 10px; color: var(--muted);
+    letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap;
+  }
+
+  /* ---------- mode switch ---------- */
+  .mode-switch { display: flex; gap: 4px; padding: 4px; }
+  .mode-btn {
+    flex: 1; border: 0; background: transparent; color: var(--muted);
+    font-size: 12.5px; font-weight: 600; padding: 8px 12px;
+    border-radius: 12px; cursor: pointer; white-space: nowrap;
+    transition: color 0.18s, background 0.18s, box-shadow 0.18s;
+  }
+  .mode-btn:hover { color: var(--text); }
+  .mode-btn.active {
+    color: #06111f;
+    background: linear-gradient(135deg, #7ceefb, #5cc9fa);
+    box-shadow: 0 4px 18px rgba(56, 189, 248, 0.35);
+  }
+
+  /* ---------- origin panel ---------- */
+  .origin { padding: 12px 14px 13px; }
+  .origin label {
+    display: block; font-size: 10.5px; font-weight: 600;
+    color: var(--muted); letter-spacing: 0.08em; margin-bottom: 8px;
+  }
+  .origin .hint { font-weight: 400; letter-spacing: 0; color: rgba(143, 168, 196, 0.75); margin-left: 6px; }
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: ""; position: absolute; right: 13px; top: 50%;
+    width: 7px; height: 7px; margin-top: -5px;
+    border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+    transform: rotate(45deg); pointer-events: none;
+  }
+  #landmarkSelect {
+    width: 100%; appearance: none; -webkit-appearance: none;
+    background: rgba(10, 18, 34, 0.85);
+    border: 1px solid var(--border); border-radius: 11px;
+    color: var(--text); font-size: 13px; font-family: inherit;
+    padding: 9px 34px 9px 12px; cursor: pointer; outline: none;
+  }
+  #landmarkSelect:focus { border-color: var(--border-strong); }
+  .origin-meta {
+    margin-top: 9px; font-size: 11px; line-height: 1.55; color: var(--muted);
+    min-height: 1em;
+  }
+  .origin-meta b { color: var(--accent); font-weight: 600; }
+
+  /* ---------- KPI ---------- */
+  .kpi { display: flex; gap: 8px; align-items: stretch; width: 100%; justify-content: flex-end; }
+  .kpi-row { display: flex; gap: 8px; width: 100%; justify-content: flex-end; }
+  .kpi-pill {
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border-radius: 14px; padding: 8px 14px;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
+    min-width: 104px;
+  }
+  .kpi-pill.big { border-color: rgba(103, 232, 249, 0.24); }
+  .kpi-label { display: block; font-size: 10px; color: var(--muted); letter-spacing: 0.06em; margin-bottom: 3px; white-space: nowrap; }
+  .kpi-value { display: flex; align-items: baseline; gap: 4px; }
+  .kpi-value b {
+    font-size: 21px; font-weight: 700; line-height: 1;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+    color: #eaf7ff;
+  }
+  .kpi-pill.big .kpi-value b { color: var(--accent); text-shadow: 0 0 18px rgba(103, 232, 249, 0.35); }
+  .kpi-value i { font-style: normal; font-size: 11px; color: var(--muted); }
+
+  /* ---------- ring stats ---------- */
+  .stats-toggle {
+    display: none; border: 1px solid var(--border); color: var(--muted);
+    background: var(--glass); font-size: 11.5px; padding: 8px 14px;
+    border-radius: 999px; cursor: pointer; pointer-events: auto;
+  }
+  .stats-card { width: 306px; max-width: 100%; padding: 13px 14px 14px; }
+  .stats-title { font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em; }
+  .stats-sub { font-size: 10px; color: var(--muted); margin: 3px 0 11px; letter-spacing: 0.04em; }
+  .ring-row { padding: 7px 0; border-top: 1px solid rgba(120, 190, 255, 0.08); }
+  .ring-row:first-of-type { border-top: 0; padding-top: 0; }
+  .ring-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .ring-head b { font-size: 11.5px; font-weight: 600; }
+  .ring-head span { font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bars { display: flex; flex-direction: column; gap: 3px; }
+  .bar-track { position: relative; height: 5px; border-radius: 999px; background: rgba(120, 190, 255, 0.08); overflow: hidden; }
+  .bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+  .bar-fill.naive { background: linear-gradient(90deg, rgba(190, 205, 230, 0.55), rgba(220, 232, 250, 0.8)); }
+  .bar-fill.real { background: linear-gradient(90deg, #10b981, #0ea5e9); box-shadow: 0 0 10px rgba(14, 165, 233, 0.45); }
+  .ring-meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px;
+    margin-top: 5px; font-size: 9.5px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .ring-meta .dot, .legend .dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    margin-right: 4px; vertical-align: 1px;
+  }
+  .ring-meta .dot.naive { background: rgba(210, 224, 245, 0.8); }
+  .ring-meta .dot.real { background: #0ea5e9; }
+  .ring-meta em { font-style: normal; color: var(--coral); font-weight: 600; margin-left: auto; }
+  .stats-callout {
+    margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+    border-left: 2px solid var(--coral);
+    background: rgba(251, 113, 133, 0.08);
+    font-size: 10.5px; line-height: 1.65; color: #ffd4da;
+  }
+  .stats-callout b { color: #ffb3bf; font-variant-numeric: tabular-nums; }
+
+  /* ---------- bottom ---------- */
+  .bottomrow {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .legend {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 7px 16px;
+    padding: 8px 16px; border-radius: 999px;
+    font-size: 10.5px; color: var(--muted);
+    max-width: min(760px, 100%);
+  }
+  .legend .item { display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.2s; white-space: nowrap; }
+  .legend .item.off { opacity: 0.28; }
+  .legend .dot { margin: 0; width: 9px; height: 9px; border-radius: 3px; }
+  .legend .note { color: rgba(143, 168, 196, 0.7); }
+
+  .dock { width: min(760px, 100%); padding: 12px 18px 10px; display: flex; flex-direction: column; gap: 10px; }
+  .slider-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .slider-row .dock-label { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; white-space: nowrap; }
+  .chips { display: flex; gap: 5px; }
+  .chip {
+    border: 1px solid var(--border); background: rgba(10, 18, 34, 0.7); color: var(--muted);
+    font-size: 10.5px; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    transition: all 0.16s; font-variant-numeric: tabular-nums;
+  }
+  .chip:hover { color: var(--text); border-color: var(--border-strong); }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #06111f; font-weight: 700; }
+  .time-readout { font-size: 12px; font-weight: 600; color: var(--accent); min-width: 66px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; flex: 1; min-width: 110px; height: 4px;
+    border-radius: 999px; outline: none; cursor: pointer;
+    background: linear-gradient(90deg, rgba(103,232,249,.85), rgba(129,140,248,.85) 55%, rgba(232,121,249,.8) 80%, rgba(251,113,133,.85));
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: #eaf7ff; border: 2px solid #67e8f9;
+    box-shadow: 0 0 14px rgba(103, 232, 249, 0.85); cursor: grab;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #eaf7ff; border: 2px solid #67e8f9;
+    box-shadow: 0 0 14px rgba(103, 232, 249, 0.85); cursor: grab;
+  }
+
+  .walk-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .toggle {
+    border: 1px solid var(--border); background: rgba(10, 18, 34, 0.65); color: var(--muted);
+    font-size: 11px; padding: 7px 12px; border-radius: 999px; cursor: pointer;
+    transition: all 0.16s; white-space: nowrap;
+  }
+  .toggle:hover { color: var(--text); border-color: var(--border-strong); }
+  .toggle:disabled { opacity: 0.4; cursor: default; filter: grayscale(0.4); }
+  .toggle.active {
+    color: #06111f; font-weight: 700; border-color: transparent;
+    background: linear-gradient(135deg, #7ceefb, #5cc9fa);
+    box-shadow: 0 3px 16px rgba(56, 189, 248, 0.32);
+  }
+  .toggle.sub.active { background: linear-gradient(135deg, #fbbf24, #f59e0b); box-shadow: 0 3px 16px rgba(245, 158, 11, 0.3); }
+  .credits { font-size: 9.5px; color: rgba(143, 168, 196, 0.65); text-align: center; line-height: 1.5; letter-spacing: 0.02em; }
+  .credits a { color: inherit; text-decoration: none; border-bottom: 1px dotted rgba(143, 168, 196, 0.4); }
+
+  /* ---------- tooltip / toast / boot ---------- */
+  #tooltip {
+    position: fixed; z-index: 40; pointer-events: none;
+    transform: translate(-50%, calc(-100% - 16px));
+    opacity: 0; transition: opacity 0.12s;
+    background: rgba(8, 13, 26, 0.94);
+    border: 1px solid rgba(120, 190, 255, 0.24);
+    border-radius: 12px; padding: 9px 13px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    max-width: 300px; white-space: nowrap;
+  }
+  #tooltip.show { opacity: 1; }
+  #tooltip .tt-time { font-size: 14px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  #tooltip .tt-route { font-size: 11px; color: #cfe3f8; margin-top: 3px; }
+  #tooltip .tt-walk { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  #toast {
+    position: fixed; left: 50%; top: 50%; z-index: 60;
+    transform: translate(-50%, -50%) scale(0.96);
+    background: rgba(8, 13, 26, 0.94);
+    border: 1px solid rgba(251, 113, 133, 0.4);
+    color: #ffd4da; font-size: 12.5px; padding: 12px 20px;
+    border-radius: 12px; pointer-events: none; opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    backdrop-filter: blur(18px);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  #boot {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: radial-gradient(circle at 50% 45%, #0a1424 0%, #060b16 65%);
+    transition: opacity 0.45s ease; text-align: center; padding: 24px;
+  }
+  #boot.hide { opacity: 0; pointer-events: none; }
+  .boot-ring {
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 2px solid rgba(103, 232, 249, 0.16);
+    border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #boot .boot-title { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; }
+  #boot .boot-sub { font-size: 11.5px; color: var(--muted); line-height: 1.7; max-width: 460px; }
+  #boot .boot-error { color: #ffb3bf; }
+  #boot code { background: rgba(120, 190, 255, 0.1); padding: 1px 6px; border-radius: 5px; font-size: 11px; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 980px) {
+    .stats-toggle { display: inline-flex; }
+    .stats-card {
+      position: fixed; left: 10px; right: 10px; bottom: calc(50% - 120px);
+      width: auto; max-height: 46vh; overflow: auto;
+      transform: translateY(8px); transition: opacity 0.2s, transform 0.2s;
+    }
+    .stats-card[hidden] { display: none !important; }
+  }
+
+  @media (max-width: 760px) {
+    #hud { padding: 10px 10px 36px; gap: 8px; }
+    .toprow { flex-direction: column; gap: 8px; }
+    .left-col { max-width: none; width: 100%; gap: 8px; }
+    .right-col { align-items: stretch; max-width: none; width: 100%; }
+    .brand { padding: 8px 12px; gap: 10px; }
+    .brand-badge { width: 32px; height: 32px; border-radius: 10px; font-size: 16px; }
+    .brand h1 { font-size: 14px; }
+    .brand p { display: none; }
+    .mode-switch { width: 100%; }
+    .mode-btn { font-size: 11.5px; padding: 7px 8px; }
+    .origin { padding: 9px 11px 10px; }
+    .origin label { margin-bottom: 6px; }
+    .origin .hint { display: none; }
+    #landmarkSelect { padding: 7px 32px 7px 10px; font-size: 12px; }
+    .origin-meta { margin-top: 7px; font-size: 10.5px; }
+    .kpi-row { justify-content: stretch; }
+    .kpi-pill { flex: 1; min-width: 0; padding: 7px 10px; }
+    .kpi-value b { font-size: 17px; }
+    .kpi-label { font-size: 9.5px; }
+    .legend { border-radius: 14px; padding: 7px 12px; gap: 6px 12px; font-size: 10px; width: 100%; justify-content: center; }
+    .legend .note { display: none; }
+    .dock { border-radius: 14px; padding: 10px 12px 8px; gap: 8px; }
+    .slider-row { gap: 8px; }
+    .slider-row .dock-label { display: none; }
+    .chips { order: 3; width: 100%; justify-content: space-between; }
+    .chip { flex: 1; text-align: center; padding: 5px 0; }
+    input[type="range"] { flex: 1 1 100%; order: 2; }
+    .time-readout { order: 1; margin-left: auto; }
+    .walk-row { gap: 5px; }
+    .toggle { font-size: 10.5px; padding: 6px 10px; }
+    .credits { font-size: 9px; }
+  }
+
+  @media (max-height: 640px) and (max-width: 980px) {
+    .origin { display: none; }
+    .stats-card { max-height: 40vh; bottom: 130px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+<canvas id="overlayCanvas"></canvas>
+<div class="map-ctls" id="mapCtls">
+  <button id="zoomIn" aria-label="放大">+</button>
+  <button id="zoomOut" aria-label="缩小">−</button>
+</div>
+
+<div id="hud">
+  <div class="toprow">
+    <div class="left-col">
+      <div class="brand panel">
+        <div class="brand-badge">京</div>
+        <div class="brand-text">
+          <h1>北京 · 地铁等时图</h1>
+          <p>Metro Isochrone &amp; Walk Coverage Atlas</p>
+        </div>
+      </div>
+
+      <div class="mode-switch panel" role="tablist">
+        <button class="mode-btn active" data-mode="iso" role="tab" aria-selected="true">地铁等时图</button>
+        <button class="mode-btn" data-mode="walk" role="tab" aria-selected="false">10 分钟步行覆盖</button>
+      </div>
+
+      <div class="origin panel" id="originPanel">
+        <label>起点<span class="hint">点击地图任意位置或地铁站可切换</span></label>
+        <div class="select-wrap">
+          <select id="landmarkSelect" aria-label="选择起点地标"></select>
+        </div>
+        <div class="origin-meta" id="originMeta">正在载入…</div>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="kpi-row" id="isoKpi">
+        <div class="kpi-pill big">
+          <span class="kpi-label">可达面积</span>
+          <span class="kpi-value"><b id="kpiArea">—</b><i>km²</i></span>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-label">可达站点</span>
+          <span class="kpi-value"><b id="kpiStations">—</b><i>/ <span id="kpiStationsDen">—</span> 站</i></span>
+        </div>
+      </div>
+
+      <div class="kpi-row" id="walkKpi" hidden>
+        <div class="kpi-pill big">
+          <span class="kpi-label">10 分钟步行覆盖</span>
+          <span class="kpi-value"><b id="kpiWalkArea">—</b><i>km²</i></span>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-label">占网格面积</span>
+          <span class="kpi-value"><b id="kpiWalkPct">—</b><i>%</i></span>
+        </div>
+      </div>
+
+      <button class="stats-toggle" id="statsToggle" hidden>环线统计</button>
+      <div class="stats-card panel" id="statsCard" hidden></div>
+    </div>
+  </div>
+
+  <div class="bottomrow">
+    <div class="legend panel" id="legend"></div>
+
+    <div class="dock panel">
+      <div class="slider-row" id="isoControls">
+        <span class="dock-label">可达时长</span>
+        <input type="range" id="timeSlider" min="15" max="75" step="1" value="45" aria-label="可达时长（分钟）" />
+        <span class="time-readout" id="timeReadout">45 分钟</span>
+        <div class="chips" id="timeChips">
+          <button class="chip" data-min="15">15</button>
+          <button class="chip" data-min="30">30</button>
+          <button class="chip" data-min="45">45</button>
+          <button class="chip" data-min="60">60</button>
+          <button class="chip" data-min="75">75</button>
+        </div>
+        <button class="toggle" id="toggleMetro" title="显示 / 隐藏地铁线路网">地铁线路网</button>
+      </div>
+
+      <div class="walk-row" id="walkControls" hidden>
+        <button class="toggle" id="toggleCircles">叠加 800m 直线理想圆</button>
+        <button class="toggle" id="toggleMulti">多线红利模式</button>
+        <button class="toggle sub" id="toggle1015">显示 10–15 分钟</button>
+        <button class="toggle" id="toggleMetro2">地铁线路网</button>
+      </div>
+
+      <div class="credits">
+        路网与站点数据 © OpenStreetMap contributors (ODbL) · 地铁线路为可视化示意，不作为出行依据
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip">
+  <div class="tt-time"></div>
+  <div class="tt-route"></div>
+  <div class="tt-walk"></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="boot">
+  <div class="boot-ring" id="bootRing"></div>
+  <div class="boot-title" id="bootTitle">正在载入北京地铁数据…</div>
+  <div class="boot-sub" id="bootSub">420 座车站 · 28 条线路 · 真实步行路网网格</div>
+</div>
+
+<script>
+  window._AMapSecurityConfig = { securityJsCode: "6d50ab097d3bdc0dd445ce70c4919cf7" };
+</script>
+<script src="https://webapi.amap.com/maps?v=2.0&key=8be82ed3301f2a002051a9c97b50006d"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =====================================================================
+   * 0. 常量与工具
+   * ===================================================================== */
+  var DATA_BASE = "data/beijing_metro/";
+  var GRID_W = 512, GRID_H = 448, N_PIX = GRID_W * GRID_H;
+  var TAU = Math.PI * 2;
+  var $ = function (sel) { return document.querySelector(sel); };
+  var clamp = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
+  var fmtInt = function (v) { return Math.round(v).toLocaleString("en-US"); };
+  var fmt1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+
+  function showToast(msg) {
+    var el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { el.classList.remove("show"); }, 2200);
+  }
+
+  /* =====================================================================
+   * 1. 坐标系（GCJ-02 <-> WGS-84）
+   * ===================================================================== */
+  var PI = Math.PI, A = 6378245.0, EE = 0.00669342162296594323;
+
+  function outOfChina(lng, lat) {
+    return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+  }
+  function transformLat(x, y) {
+    var ret = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+    ret += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
+    ret += (20 * Math.sin(y * PI) + 40 * Math.sin(y / 3 * PI)) * 2 / 3;
+    ret += (160 * Math.sin(y / 12 * PI) + 320 * Math.sin(y * PI / 30)) * 2 / 3;
+    return ret;
+  }
+  function transformLng(x, y) {
+    var ret = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+    ret += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
+    ret += (20 * Math.sin(x * PI) + 40 * Math.sin(x / 3 * PI)) * 2 / 3;
+    ret += (150 * Math.sin(x / 12 * PI) + 300 * Math.sin(x / 30 * PI)) * 2 / 3;
+    return ret;
+  }
+  function wgs84ToGcj02(lng, lat) {
+    if (outOfChina(lng, lat)) return [lng, lat];
+    var dLat = transformLat(lng - 105, lat - 35);
+    var dLng = transformLng(lng - 105, lat - 35);
+    var radLat = lat / 180 * PI;
+    var magic = Math.sin(radLat);
+    magic = 1 - EE * magic * magic;
+    var sqrtMagic = Math.sqrt(magic);
+    dLat = (dLat * 180) / ((A * (1 - EE)) / (magic * sqrtMagic) * PI);
+    dLng = (dLng * 180) / (A / sqrtMagic * Math.cos(radLat) * PI);
+    return [lng + dLng, lat + dLat];
+  }
+  function gcj02ToWgs84(lng, lat) {
+    if (outOfChina(lng, lat)) return [lng, lat];
+    var x = lng, y = lat, i, g;
+    for (i = 0; i < 3; i++) {
+      g = wgs84ToGcj02(x, y);
+      x -= g[0] - lng;
+      y -= g[1] - lat;
+    }
+    return [x, y];
+  }
+
+  /* =====================================================================
+   * 2. 全局状态
+   * ===================================================================== */
+  var state = {
+    mode: "iso",              // iso | walk
+    maxMin: 45,
+    origin: null,             // {type, name, gcj:[lng,lat], wgs:[lng,lat], sid}
+    showMetro: true,
+    showCircles: false,
+    multiLine: false,
+    show1015: false,
+    statsOpen: window.innerWidth > 980,
+    hover: null,
+    rebuildPending: false,
+    projDirty: true,
+    useFallback: false,
+    walk10Pixels: 0
+  };
+
+  var graph = null;
+  var walkBuf = null;
+  var map = null, mapReady = false;
+
+  // 步行网格解码后的平面数组
+  var st0Arr, w0Arr, st1Arr, w1Arr, l10Arr;
+
+  // 图上状态
+  var states = [];             // [{sid, line}]
+  var stateKey = new Map();    // "sid|line" -> state index
+  var stationStates = [];      // [ [stateIdx...] ]
+  var adj = [];                // [ [[to, sec], ...] ]
+
+  // 等时图结果
+  var iso = null;              // {T, prev, best, entries}
+  var timeGrid = new Float32Array(N_PIX);
+
+  // 渲染缓存
+  var offCanvas = null, offCtx = null, offImage = null;
+  var gridRect = null;         // [x, y, w, h] in CSS px
+  var screenLines = null;
+  var screenStations = null;
+  var circleRadius = 24;
+  var pixelAreaKm2 = 0.0189;
+  var proj = null;
+  var canvas = null, ctx = null, dpr = 1, cssW = 0, cssH = 0;
+
+  // 等时色阶（按绝对分钟分带）
+  var ISO_BANDS = [
+    { max: 15,  r: 103, g: 232, b: 249, a: 0.60, er: 156, eg: 246, eb: 255 },
+    { max: 30,  r: 56,  g: 189, b: 248, a: 0.54, er: 118, eg: 214, eb: 255 },
+    { max: 45,  r: 129, g: 140, b: 248, a: 0.48, er: 172, eg: 178, eb: 255 },
+    { max: 60,  r: 232, g: 121, b: 249, a: 0.42, er: 244, eg: 164, eb: 255 },
+    { max: 1e9, r: 251, g: 113, b: 133, a: 0.38, er: 255, eg: 156, eb: 168 }
+  ];
+  var WALK_BANDS = [
+    { max: 5,   r: 16,  g: 185, b: 129, a: 0.72, er: 120, eg: 255, eb: 212 },
+    { max: 10,  r: 14,  g: 165, b: 233, a: 0.58, er: 140, eg: 224, eb: 255 },
+    { max: 15,  r: 245, g: 158, b: 11,  a: 0.34, er: 255, eg: 214, eb: 128 }
+  ];
+  var MULTI_COLORS = [
+    null,
+    { r: 56,  g: 189, b: 248, a: 0.50, er: 150, eg: 224, eb: 255 },
+    { r: 167, g: 139, b: 250, a: 0.55, er: 206, eg: 188, eb: 255 },
+    { r: 251, g: 191, b: 36,  a: 0.60, er: 255, eg: 224, eb: 150 },
+    { r: 244, g: 114, b: 182, a: 0.66, er: 255, eg: 170, eb: 222 }
+  ];
+
+  /* =====================================================================
+   * 3. 地图初始化
+   * ===================================================================== */
+  function initMap() {
+    if (window.AMap) {
+      try {
+        map = new AMap.Map("map", {
+          center: [116.3974, 39.9087],
+          zoom: 11.2,
+          viewMode: "2D",
+          mapStyle: "amap://styles/darkblue",
+          pitchEnable: false,
+          rotateEnable: false,
+          zooms: [9, 18],
+          showLabel: true
+        });
+        map.on("complete", markMapReady);
+        setTimeout(markMapReady, 1500);
+        map.on("mapmove", function () { state.projDirty = true; });
+        map.on("zoomchange", function () { state.projDirty = true; });
+        map.on("resize", function () { state.projDirty = true; });
+        map.on("moveend", function () { state.projDirty = true; });
+        map.on("zoomend", function () { state.projDirty = true; });
+        map.on("click", onMapClick);
+        map.on("mousemove", onMapMove);
+        map.on("mouseout", hideTooltip);
+        return;
+      } catch (e) {
+        console.warn("AMap 初始化失败，启用无底图模式", e);
+        map = null;
+      }
+    }
+    // 高德不可用（网络、Key 域名限制等）时的降级方案：
+    // 用同一套 Web Mercator 投影自绘叠加层，交互与数据功能保持完整。
+    state.useFallback = true;
+    document.body.classList.add("fallback");
+    map = createFallbackMap();
+    map.on("click", onMapClick);
+    map.on("mousemove", onMapMove);
+    map.on("mouseout", hideTooltip);
+    markMapReady();
+    var cred = document.querySelector(".credits");
+    if (cred) cred.insertAdjacentHTML("beforeend", '<br><span style="opacity:.8">底图服务暂不可用 · 叠加层独立渲染</span>');
+    setTimeout(function () { showToast("高德底图不可用，已启用无底图模式（数据与叠加层完整）"); }, 800);
+  }
+
+  function createFallbackMap() {
+    var el = $("#map");
+    var center = { lng: 116.3974, lat: 39.9087 };
+    var zoom = 11.2;
+    var listeners = {};
+    var pointers = new Map();
+    var drag = null;
+
+    function worldPx(z) { return 256 * Math.pow(2, z); }
+    function project(lng, lat, z) {
+      var wp = worldPx(z);
+      var s = Math.sin(clamp(lat, -85, 85) * PI / 180);
+      return [
+        (lng + 180) / 360 * wp,
+        (0.5 - Math.log((1 + s) / (1 - s)) / (4 * PI)) * wp
+      ];
+    }
+    function unproject(x, y, z) {
+      var wp = worldPx(z);
+      var lng = x / wp * 360 - 180;
+      var n = PI - 2 * PI * y / wp;
+      var lat = 180 / PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+      return [lng, lat];
+    }
+    function containerSize() {
+      var r = el.getBoundingClientRect();
+      return { w: r.width, h: r.height };
+    }
+    function toContainer(lng, lat) {
+      var cs = containerSize();
+      var cp = project(center.lng, center.lat, zoom);
+      var p = project(lng, lat, zoom);
+      return { x: p[0] - cp[0] + cs.w / 2, y: p[1] - cp[1] + cs.h / 2 };
+    }
+    function lngLatAt(x, y) {
+      var cs = containerSize();
+      var cp = project(center.lng, center.lat, zoom);
+      return unproject(cp[0] + x - cs.w / 2, cp[1] + y - cs.h / 2, zoom);
+    }
+    function emit(name, payload) {
+      (listeners[name] || []).forEach(function (fn) { fn(payload || {}); });
+    }
+    function emitView() {
+      state.projDirty = true;
+      emit("mapmove", {});
+      emit("zoomchange", {});
+    }
+    function makeEvent(e, x, y) {
+      var ll = lngLatAt(x, y);
+      return {
+        pixel: { x: x, y: y },
+        lnglat: {
+          getLng: function () { return ll[0]; },
+          getLat: function () { return ll[1]; }
+        },
+        originEvent: e
+      };
+    }
+    function setZoom(z, anchor) {
+      var z2 = clamp(z, 9, 18);
+      if (Math.abs(z2 - zoom) < 1e-4) return;
+      if (anchor) {
+        var cs = containerSize();
+        var cx = anchor.x - cs.w / 2, cy = anchor.y - cs.h / 2;
+        var ll = lngLatAt(anchor.x, anchor.y);
+        zoom = z2;
+        var p = project(ll[0], ll[1], zoom);
+        var target = unproject(p[0] - cx, p[1] - cy, zoom);
+        center.lng = target[0]; center.lat = target[1];
+      } else {
+        zoom = z2;
+      }
+      emitView();
+    }
+
+    /* ---- pointer 交互 ---- */
+    el.addEventListener("pointerdown", function (e) {
+      try { el.setPointerCapture && el.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件 */ }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        drag = { x: e.clientX, y: e.clientY, moved: false };
+      } else if (pointers.size === 2) {
+        var pts = Array.from(pointers.values());
+        drag = {
+          pinch: true,
+          dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+          zoom: zoom
+        };
+      }
+    });
+    el.addEventListener("pointermove", function (e) {
+      var prev = pointers.get(e.pointerId);
+      if (!prev) {
+        var r = el.getBoundingClientRect();
+        emit("mousemove", makeEvent(e, e.clientX - r.left, e.clientY - r.top));
+        return;
+      }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2 && drag && drag.pinch) {
+        var pts = Array.from(pointers.values());
+        var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (drag.dist > 0) {
+          var r0 = el.getBoundingClientRect();
+          var mid = {
+            x: (pts[0].x + pts[1].x) / 2 - r0.left,
+            y: (pts[0].y + pts[1].y) / 2 - r0.top
+          };
+          setZoom(drag.zoom + Math.log2(dist / drag.dist), mid);
+        }
+        return;
+      }
+      if (pointers.size === 1 && drag && !drag.pinch) {
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+        var cp = project(center.lng, center.lat, zoom);
+        var llc = unproject(cp[0] - dx, cp[1] - dy, zoom);
+        center.lng = llc[0]; center.lat = llc[1];
+        drag.x = e.clientX; drag.y = e.clientY;
+        emitView();
+      }
+    });
+    function pointerEnd(e) {
+      var r = el.getBoundingClientRect();
+      var wasDrag = drag && !drag.pinch && drag.moved;
+      pointers.delete(e.pointerId);
+      if (pointers.size === 0) {
+        if (drag && !drag.pinch && !drag.moved) {
+          emit("click", makeEvent(e, e.clientX - r.left, e.clientY - r.top));
+        } else if (wasDrag) {
+          emit("moveend", {});
+        }
+        drag = null;
+      } else if (pointers.size === 1) {
+        var p = Array.from(pointers.values())[0];
+        drag = { x: p.x, y: p.y, moved: true };
+      }
+    }
+    el.addEventListener("pointerup", pointerEnd);
+    el.addEventListener("pointercancel", pointerEnd);
+    el.addEventListener("pointerleave", function (e) {
+      if (!pointers.has(e.pointerId)) emit("mouseout", {});
+    });
+    el.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      var r = el.getBoundingClientRect();
+      setZoom(zoom - e.deltaY * 0.0025, { x: e.clientX - r.left, y: e.clientY - r.top });
+    }, { passive: false });
+    el.addEventListener("dblclick", function (e) {
+      var r = el.getBoundingClientRect();
+      setZoom(zoom + 1, { x: e.clientX - r.left, y: e.clientY - r.top });
+    });
+
+    $("#zoomIn").addEventListener("click", function () { setZoom(zoom + 1); });
+    $("#zoomOut").addEventListener("click", function () { setZoom(zoom - 1); });
+
+    return {
+      getCenter: function () { return { lng: center.lng, lat: center.lat }; },
+      getZoom: function () { return zoom; },
+      lngLatToContainer: function (ll) {
+        var lng = ll && ll.lng !== undefined ? ll.lng : ll[0];
+        var lat = ll && ll.lat !== undefined ? ll.lat : ll[1];
+        return toContainer(lng, lat);
+      },
+      on: function (name, fn) {
+        name.split(" ").forEach(function (n) {
+          (listeners[n] || (listeners[n] = [])).push(fn);
+        });
+      },
+      setZoom: function (z) { setZoom(z); }
+    };
+  }
+
+  function markMapReady() { mapReady = true; state.projDirty = true; }
+
+  /* =====================================================================
+   * 4. 数据加载与索引
+   * ===================================================================== */
+  function loadData() {
+    return Promise.all([
+      fetch(DATA_BASE + "metro_graph.json").then(function (r) {
+        if (!r.ok) throw new Error("metro_graph.json " + r.status);
+        return r.json();
+      }),
+      fetch(DATA_BASE + "walk_grid.bin").then(function (r) {
+        if (!r.ok) throw new Error("walk_grid.bin " + r.status);
+        return r.arrayBuffer();
+      })
+    ]).then(function (res) {
+      graph = res[0];
+      walkBuf = new Uint8Array(res[1]);
+      buildIndex();
+    });
+  }
+
+  function buildIndex() {
+    var i, s, ln, k;
+
+    // 网格解码
+    st0Arr = new Uint16Array(N_PIX);
+    w0Arr = new Uint8Array(N_PIX);
+    st1Arr = new Uint16Array(N_PIX);
+    w1Arr = new Uint8Array(N_PIX);
+    l10Arr = new Uint8Array(N_PIX);
+    for (i = 0; i < N_PIX; i++) {
+      var o = i * 7;
+      st0Arr[i] = walkBuf[o] | (walkBuf[o + 1] << 8);
+      w0Arr[i] = walkBuf[o + 2];
+      st1Arr[i] = walkBuf[o + 3] | (walkBuf[o + 4] << 8);
+      w1Arr[i] = walkBuf[o + 5];
+      l10Arr[i] = walkBuf[o + 6];
+    }
+
+    // 10 分钟真实步行覆盖像素数（用于 KPI，与显示模式无关）
+    var w10 = 0;
+    for (i = 0; i < N_PIX; i++) {
+      if (w0Arr[i] !== 255 && w0Arr[i] <= 40) w10++;
+    }
+    state.walk10Pixels = w10;
+
+    // 像素面积
+    var bb = graph.grid.bbox_wgs;
+    var latMid = (bb[1] + bb[3]) / 2 * PI / 180;
+    var widthKm = (bb[2] - bb[0]) * 111.320 * Math.cos(latMid);
+    var heightKm = (bb[3] - bb[1]) * 111.132;
+    pixelAreaKm2 = (widthKm / GRID_W) * (heightKm / GRID_H);
+
+    // (sid, line) 扩展图
+    states = [];
+    stationStates = [];
+    stateKey = new Map();
+    for (s = 0; s < graph.stations.length; s++) {
+      var arr = [];
+      var station = graph.stations[s];
+      for (i = 0; i < station.lines.length; i++) {
+        ln = station.lines[i];
+        k = s + "|" + ln;
+        if (stateKey.has(k)) { arr.push(stateKey.get(k)); continue; }
+        stateKey.set(k, states.length);
+        arr.push(states.length);
+        states.push({ sid: s, line: ln });
+      }
+      stationStates.push(arr);
+    }
+    adj = new Array(states.length);
+    for (i = 0; i < adj.length; i++) adj[i] = [];
+
+    var e, a, b;
+    for (i = 0; i < graph.edges.length; i++) {
+      e = graph.edges[i];
+      a = stateKey.get(e[0] + "|" + e[2]);
+      b = stateKey.get(e[1] + "|" + e[2]);
+      if (a === undefined || b === undefined) continue;
+      adj[a].push([b, e[3]]);
+    }
+    for (i = 0; i < graph.transfers.length; i++) {
+      e = graph.transfers[i];
+      a = stateKey.get(e[0] + "|" + e[1]);
+      b = stateKey.get(e[0] + "|" + e[2]);
+      if (a === undefined || b === undefined) continue;
+      adj[a].push([b, e[3]]);
+    }
+
+    // 离屏画布
+    offCanvas = document.createElement("canvas");
+    offCanvas.width = GRID_W;
+    offCanvas.height = GRID_H;
+    offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
+    offImage = offCtx.createImageData(GRID_W, GRID_H);
+
+    // UI 基础数据
+    buildLandmarkSelect();
+    buildStatsCard();
+    $("#kpiStationsDen").textContent = String(graph.stations.length);
+
+    // 默认起点：国贸 CBD
+    var lm = graph.landmarks[0];
+    for (i = 0; i < graph.landmarks.length; i++) {
+      if (graph.landmarks[i].id === "guomao" || graph.landmarks[i].name.indexOf("国贸") === 0) { lm = graph.landmarks[i]; break; }
+    }
+    setOriginLandmark(lm, true);
+
+    updateLegend();
+    waitMapThenHide();
+  }
+
+  function waitMapThenHide() {
+    var t0 = Date.now();
+    (function check() {
+      if (mapReady || Date.now() - t0 > 3500) {
+        $("#boot").classList.add("hide");
+      } else {
+        setTimeout(check, 120);
+      }
+    })();
+  }
+
+  function buildLandmarkSelect() {
+    var sel = $("#landmarkSelect");
+    var groups = {};
+    var order = [];
+    graph.landmarks.forEach(function (lm) {
+      if (!groups[lm.group]) { groups[lm.group] = []; order.push(lm.group); }
+      groups[lm.group].push(lm);
+    });
+    var frag = document.createDocumentFragment();
+    var opt = document.createElement("option");
+    opt.value = "__custom__";
+    opt.textContent = "地图选点（点击地图切换）";
+    frag.appendChild(opt);
+    order.forEach(function (gname) {
+      var og = document.createElement("optgroup");
+      og.label = gname;
+      groups[gname].forEach(function (lm) {
+        var o = document.createElement("option");
+        o.value = lm.id;
+        o.textContent = lm.name;
+        og.appendChild(o);
+      });
+      frag.appendChild(og);
+    });
+    sel.innerHTML = "";
+    sel.appendChild(frag);
+    sel.value = graph.landmarks[0].id;
+    sel.addEventListener("change", function () {
+      if (sel.value === "__custom__") return;
+      var lm = graph.landmarks.find(function (x) { return x.id === sel.value; });
+      if (lm) setOriginLandmark(lm, false);
+    });
+  }
+
+  /* =====================================================================
+   * 5. Dijkstra
+   * ===================================================================== */
+  function dijkstra(entries) {
+    var n = states.length;
+    var dist = new Float64Array(n).fill(Infinity);
+    var prev = new Int32Array(n).fill(-1);
+    var hD = [], hS = [];
+
+    function push(s, d) {
+      hD.push(d); hS.push(s);
+      var i = hD.length - 1;
+      while (i > 0) {
+        var p = (i - 1) >> 1;
+        if (hD[p] <= hD[i]) break;
+        var td = hD[p]; hD[p] = hD[i]; hD[i] = td;
+        var ts = hS[p]; hS[p] = hS[i]; hS[i] = ts;
+        i = p;
+      }
+    }
+    function pop() {
+      var topD = hD[0], topS = hS[0];
+      var lastD = hD.pop(), lastS = hS.pop();
+      if (hD.length) {
+        hD[0] = lastD; hS[0] = lastS;
+        var i = 0, len = hD.length;
+        for (;;) {
+          var l = i * 2 + 1, r = l + 1, small = i;
+          if (l < len && hD[l] < hD[small]) small = l;
+          if (r < len && hD[r] < hD[small]) small = r;
+          if (small === i) break;
+          var td = hD[i]; hD[i] = hD[small]; hD[small] = td;
+          var ts = hS[i]; hS[i] = hS[small]; hS[small] = ts;
+          i = small;
+        }
+      }
+      return [topD, topS];
+    }
+
+    var i;
+    for (i = 0; i < entries.length; i++) {
+      var en = entries[i];
+      if (!isFinite(en.distSec)) continue;
+      if (en.distSec < dist[en.state]) {
+        dist[en.state] = en.distSec;
+        prev[en.state] = -1;
+        push(en.state, en.distSec);
+      }
+    }
+    while (hD.length) {
+      var cur = pop();
+      var curD = cur[0], curS = cur[1];
+      if (curD > dist[curS]) continue;
+      var list = adj[curS];
+      for (i = 0; i < list.length; i++) {
+        var to = list[i][0], nd = curD + list[i][1];
+        if (nd < dist[to]) {
+          dist[to] = nd;
+          prev[to] = curS;
+          push(to, nd);
+        }
+      }
+    }
+
+    var params = graph.params;
+    var T = new Float32Array(graph.stations.length).fill(Infinity);
+    var best = new Int32Array(graph.stations.length).fill(-1);
+    for (var s = 0; s < stationStates.length; s++) {
+      var arr = stationStates[s], bd = Infinity, bs = -1;
+      for (i = 0; i < arr.length; i++) {
+        if (dist[arr[i]] < bd) { bd = dist[arr[i]]; bs = arr[i]; }
+      }
+      if (bs >= 0 && isFinite(bd)) {
+        T[s] = (bd + params.egress_sec) / 60;
+        best[s] = bs;
+      }
+    }
+    return { T: T, prev: prev, best: best, entries: entries };
+  }
+
+  /* =====================================================================
+   * 6. 起点与计算
+   * ===================================================================== */
+  function gridLookup(lngWgs, latWgs) {
+    var bb = graph.grid.bbox_wgs;
+    var col = Math.round((lngWgs - bb[0]) / (bb[2] - bb[0]) * (GRID_W - 1));
+    var row = Math.round((bb[3] - latWgs) / (bb[3] - bb[1]) * (GRID_H - 1));
+    if (col < 0 || col >= GRID_W || row < 0 || row >= GRID_H) return null;
+    var p = row * GRID_W + col;
+    return {
+      p: p,
+      st0: st0Arr[p] === 65535 ? -1 : st0Arr[p],
+      w0: w0Arr[p] === 255 ? Infinity : w0Arr[p] * 0.25,
+      st1: st1Arr[p] === 65535 ? -1 : st1Arr[p],
+      w1: w1Arr[p] === 255 ? Infinity : w1Arr[p] * 0.25
+    };
+  }
+
+  function entriesFromGrid(info) {
+    var boarding = graph.params.boarding_sec;
+    var out = [];
+    function add(sid, wMin) {
+      if (sid < 0 || !isFinite(wMin)) return;
+      var ss = stationStates[sid];
+      for (var i = 0; i < ss.length; i++) out.push({ state: ss[i], distSec: wMin * 60 + boarding });
+    }
+    if (!info) return out;
+    add(info.st0, info.w0);
+    add(info.st1, info.w1);
+    return out;
+  }
+
+  function entriesFromStation(sid) {
+    var boarding = graph.params.boarding_sec;
+    return stationStates[sid].map(function (st) { return { state: st, distSec: boarding }; });
+  }
+
+  function computeIsochrone() {
+    if (!state.origin) { iso = null; return; }
+    var entries;
+    if (state.origin.type === "station") {
+      entries = entriesFromStation(state.origin.sid);
+    } else {
+      entries = entriesFromGrid(gridLookup(state.origin.wgs[0], state.origin.wgs[1]));
+    }
+    if (!entries.length) {
+      iso = null;
+      return false;
+    }
+    iso = dijkstra(entries);
+    return true;
+  }
+
+  function setOriginLandmark(lm, silent) {
+    state.origin = {
+      type: "landmark",
+      name: lm.name,
+      gcj: lm.gcj.slice(),
+      wgs: lm.wgs.slice(),
+      sid: -1
+    };
+    var sel = $("#landmarkSelect");
+    if (sel) sel.value = lm.id;
+    afterOriginChange(silent);
+  }
+
+  function setOriginStation(sid) {
+    var s = graph.stations[sid];
+    state.origin = {
+      type: "station",
+      name: s.name + "站",
+      gcj: s.gcj.slice(),
+      wgs: s.wgs.slice(),
+      sid: sid
+    };
+    var sel = $("#landmarkSelect");
+    if (sel) sel.value = "__custom__";
+    afterOriginChange(false);
+  }
+
+  function setOriginPoint(lngWgs, latWgs, gcjLng, gcjLat) {
+    var info = gridLookup(lngWgs, latWgs);
+    var entries = entriesFromGrid(info);
+    if (!entries.length) {
+      showToast("这里附近没有可步行到达的地铁站，换个位置试试");
+      return;
+    }
+    var nearSid = -1, nearW = Infinity;
+    if (info.st0 >= 0 && info.w0 < nearW) { nearW = info.w0; nearSid = info.st0; }
+    if (info.st1 >= 0 && info.w1 < nearW) { nearW = info.w1; nearSid = info.st1; }
+    state.origin = {
+      type: "point",
+      name: "地图位置",
+      gcj: [gcjLng, gcjLat],
+      wgs: [lngWgs, latWgs],
+      sid: -1,
+      nearSid: nearSid,
+      nearW: nearW
+    };
+    var sel = $("#landmarkSelect");
+    if (sel) sel.value = "__custom__";
+    afterOriginChange(false);
+  }
+
+  function afterOriginChange(silent) {
+    computeIsochrone();
+    updateOriginMeta();
+    state.rebuildPending = true;
+    updateLegend();
+    if (!silent) hideTooltip();
+  }
+
+  function updateOriginMeta() {
+    var el = $("#originMeta");
+    var o = state.origin;
+    if (!o) { el.innerHTML = "请选择起点"; return; }
+    var html = "";
+    if (o.type === "station") {
+      html = "起点：<b>" + o.name + "</b> · 直接进站";
+    } else if (o.type === "landmark") {
+      var info = gridLookup(o.wgs[0], o.wgs[1]);
+      var w = Infinity, sid = -1;
+      if (info) {
+        if (info.st0 >= 0 && info.w0 < w) { w = info.w0; sid = info.st0; }
+        if (info.st1 >= 0 && info.w1 < w) { w = info.w1; sid = info.st1; }
+      }
+      if (sid >= 0 && isFinite(w)) {
+        html = "起点：<b>" + o.name + "</b> · 步行 " + fmt1(w) + " 分钟至 " + graph.stations[sid].name + "站";
+      } else {
+        html = "起点：<b>" + o.name + "</b> · 附近无可达地铁站";
+      }
+    } else {
+      var info2 = gridLookup(o.wgs[0], o.wgs[1]);
+      var w2 = Infinity, sid2 = -1;
+      if (info2) {
+        if (info2.st0 >= 0 && info2.w0 < w2) { w2 = info2.w0; sid2 = info2.st0; }
+        if (info2.st1 >= 0 && info2.w1 < w2) { w2 = info2.w1; sid2 = info2.st1; }
+      }
+      if (sid2 >= 0 && isFinite(w2)) {
+        html = "起点：<b>地图位置</b> · 步行 " + fmt1(w2) + " 分钟至 " + graph.stations[sid2].name + "站";
+      } else {
+        html = "起点：<b>地图位置</b> · 附近无可达地铁站";
+      }
+    }
+    el.innerHTML = html;
+  }
+
+  /* =====================================================================
+   * 7. 网格图像生成
+   * ===================================================================== */
+  function isoBandIndex(t) {
+    if (t <= 15) return 0;
+    if (t <= 30) return 1;
+    if (t <= 45) return 2;
+    if (t <= 60) return 3;
+    return 4;
+  }
+
+  function rebuildGridImage() {
+    if (!offCtx) return;
+    var d = offImage.data;
+    var p, i, row, col, t, b, edge, tn;
+    var areaCount = 0;
+    var maxMin = state.maxMin;
+
+    if (state.mode === "iso") {
+      if (!iso) {
+        d.fill(0);
+        offCtx.putImageData(offImage, 0, 0);
+        updateKpiIso(0);
+        return;
+      }
+      var T = iso.T;
+
+      // 时间场（面积统计使用原始可达像素）
+      for (p = 0; p < N_PIX; p++) {
+        t = Infinity;
+        var a = st0Arr[p];
+        if (a !== 65535) {
+          var ta = T[a];
+          if (ta < Infinity) {
+            var w0 = w0Arr[p];
+            if (w0 !== 255) { var tt = ta + w0 * 0.25; if (tt < t) t = tt; }
+          }
+        }
+        var b2 = st1Arr[p];
+        if (b2 !== 65535) {
+          var tb = T[b2];
+          if (tb < Infinity) {
+            var w1 = w1Arr[p];
+            if (w1 !== 255) { var tt2 = tb + w1 * 0.25; if (tt2 < t) t = tt2; }
+          }
+        }
+        timeGrid[p] = t;
+        if (t <= maxMin) areaCount++;
+      }
+
+      // 填补步行网格里的孤立“无路”小孔（建筑、封闭园区等），
+      // 只为可读性平滑，不影响上面的面积统计。
+      for (var iter = 0; iter < 8; iter++) {
+        var filled = 0;
+        for (row = 1; row < GRID_H - 1; row++) {
+          var rb = row * GRID_W;
+          for (col = 1; col < GRID_W - 1; col++) {
+            p = rb + col;
+            if (isFinite(timeGrid[p])) continue;
+            var near = 0, best = Infinity, q;
+            q = timeGrid[p - 1]; if (q < Infinity) { near++; if (q < best) best = q; }
+            q = timeGrid[p + 1]; if (q < Infinity) { near++; if (q < best) best = q; }
+            q = timeGrid[p - GRID_W]; if (q < Infinity) { near++; if (q < best) best = q; }
+            q = timeGrid[p + GRID_W]; if (q < Infinity) { near++; if (q < best) best = q; }
+            if (near >= 2) { timeGrid[p] = best + 0.25; filled++; }
+          }
+        }
+        if (!filled) break;
+      }
+
+      // 轻度平滑，让分带边界贴合同一路网，而不是像素噪点
+      smoothTimeField();
+
+      // 着色 + 等值线
+      for (row = 0; row < GRID_H; row++) {
+        var rowBase = row * GRID_W;
+        for (col = 0; col < GRID_W; col++) {
+          p = rowBase + col;
+          i = p * 4;
+          t = timeGrid[p];
+          if (!(t <= maxMin)) { d[i + 3] = 0; continue; }
+          b = isoBandIndex(t);
+          var band = ISO_BANDS[b];
+          edge = false;
+          if (col > 0) { tn = timeGrid[p - 1]; if (!(tn <= maxMin) || isoBandIndex(tn) !== b) edge = true; }
+          if (!edge && col < GRID_W - 1) { tn = timeGrid[p + 1]; if (!(tn <= maxMin) || isoBandIndex(tn) !== b) edge = true; }
+          if (!edge && row > 0) { tn = timeGrid[p - GRID_W]; if (!(tn <= maxMin) || isoBandIndex(tn) !== b) edge = true; }
+          if (!edge && row < GRID_H - 1) { tn = timeGrid[p + GRID_W]; if (!(tn <= maxMin) || isoBandIndex(tn) !== b) edge = true; }
+          if (edge) {
+            d[i] = band.er; d[i + 1] = band.eg; d[i + 2] = band.eb; d[i + 3] = 236;
+          } else {
+            d[i] = band.r; d[i + 1] = band.g; d[i + 2] = band.b;
+            d[i + 3] = Math.round(band.a * 255);
+          }
+        }
+      }
+      offCtx.putImageData(offImage, 0, 0);
+      updateKpiIso(areaCount);
+      return;
+    }
+
+    // ---------- 模式 B：步行覆盖 ----------
+    if (state.multiLine) {
+      for (row = 0; row < GRID_H; row++) {
+        for (col = 0; col < GRID_W; col++) {
+          p = row * GRID_W + col;
+          i = p * 4;
+          b = l10Arr[p];
+          if (b === 0) { d[i + 3] = 0; continue; }
+          var mc = MULTI_COLORS[b];
+          edge = false;
+          if (col > 0 && l10Arr[p - 1] !== b) edge = true;
+          if (!edge && col < GRID_W - 1 && l10Arr[p + 1] !== b) edge = true;
+          if (!edge && row > 0 && l10Arr[p - GRID_W] !== b) edge = true;
+          if (!edge && row < GRID_H - 1 && l10Arr[p + GRID_W] !== b) edge = true;
+          if (edge) {
+            d[i] = mc.er; d[i + 1] = mc.eg; d[i + 2] = mc.eb; d[i + 3] = 236;
+          } else {
+            d[i] = mc.r; d[i + 1] = mc.g; d[i + 2] = mc.b;
+            d[i + 3] = Math.round(mc.a * 255);
+          }
+        }
+      }
+    } else {
+      var stateGrid = new Int8Array(N_PIX);
+      for (p = 0; p < N_PIX; p++) {
+        var wm = w0Arr[p] === 255 ? Infinity : w0Arr[p] * 0.25;
+        if (!isFinite(wm)) { stateGrid[p] = -1; continue; }
+        if (wm <= 5) stateGrid[p] = 0;
+        else if (wm <= 10) stateGrid[p] = 1;
+        else if (wm <= 15 && state.show1015) stateGrid[p] = 2;
+        else stateGrid[p] = -1;
+      }
+      for (row = 0; row < GRID_H; row++) {
+        for (col = 0; col < GRID_W; col++) {
+          p = row * GRID_W + col;
+          i = p * 4;
+          var sb = stateGrid[p];
+          if (sb < 0) { d[i + 3] = 0; continue; }
+          var wb = WALK_BANDS[sb];
+          edge = false;
+          if (col > 0 && stateGrid[p - 1] !== sb) edge = true;
+          if (!edge && col < GRID_W - 1 && stateGrid[p + 1] !== sb) edge = true;
+          if (!edge && row > 0 && stateGrid[p - GRID_W] !== sb) edge = true;
+          if (!edge && row < GRID_H - 1 && stateGrid[p + GRID_W] !== sb) edge = true;
+          if (edge) {
+            d[i] = wb.er; d[i + 1] = wb.eg; d[i + 2] = wb.eb; d[i + 3] = 236;
+          } else {
+            d[i] = wb.r; d[i + 1] = wb.g; d[i + 2] = wb.b;
+            d[i + 3] = Math.round(wb.a * 255);
+          }
+        }
+      }
+    }
+    offCtx.putImageData(offImage, 0, 0);
+    updateKpiWalk(state.walk10Pixels);
+  }
+
+  var smoothTmp = null;
+  function smoothTimeField() {
+    if (!smoothTmp) smoothTmp = new Float32Array(N_PIX);
+    var row, col, p, t0, t1, t2, sum, w;
+    for (row = 0; row < GRID_H; row++) {
+      for (col = 0; col < GRID_W; col++) {
+        p = row * GRID_W + col;
+        t0 = timeGrid[p];
+        if (!isFinite(t0)) { smoothTmp[p] = t0; continue; }
+        sum = t0 * 2; w = 2;
+        if (col > 0) { t1 = timeGrid[p - 1]; if (t1 < Infinity) { sum += t1; w++; } }
+        if (col < GRID_W - 1) { t2 = timeGrid[p + 1]; if (t2 < Infinity) { sum += t2; w++; } }
+        smoothTmp[p] = sum / w;
+      }
+    }
+    for (row = 0; row < GRID_H; row++) {
+      for (col = 0; col < GRID_W; col++) {
+        p = row * GRID_W + col;
+        t0 = smoothTmp[p];
+        if (!isFinite(t0)) { timeGrid[p] = t0; continue; }
+        sum = t0 * 2; w = 2;
+        if (row > 0) { t1 = smoothTmp[p - GRID_W]; if (t1 < Infinity) { sum += t1; w++; } }
+        if (row < GRID_H - 1) { t2 = smoothTmp[p + GRID_W]; if (t2 < Infinity) { sum += t2; w++; } }
+        timeGrid[p] = sum / w;
+      }
+    }
+  }
+
+  function updateKpiIso(areaPixels) {
+    if (!iso) {
+      $("#kpiArea").textContent = "—";
+      $("#kpiStations").textContent = "—";
+      return;
+    }
+    $("#kpiArea").textContent = fmtInt(areaPixels * pixelAreaKm2);
+    var reach = 0, T = iso.T;
+    for (var s = 0; s < T.length; s++) if (T[s] <= state.maxMin) reach++;
+    $("#kpiStations").textContent = String(reach);
+  }
+
+  function updateKpiWalk(areaPixels) {
+    $("#kpiWalkArea").textContent = fmtInt(areaPixels * pixelAreaKm2);
+    $("#kpiWalkPct").textContent = fmt1(areaPixels / N_PIX * 100);
+  }
+
+  /* =====================================================================
+   * 8. 投影与绘制
+   * ===================================================================== */
+  function merc(lng, lat) {
+    var x = (lng + 180) / 360;
+    var s = Math.sin(lat * PI / 180);
+    var y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * PI);
+    return [x, y];
+  }
+  function toScreen(lng, lat) {
+    if (!proj) return [0, 0];
+    var m = merc(lng, lat);
+    return [proj.ox + m[0] * proj.kx, proj.oy + m[1] * proj.ky];
+  }
+
+  function updateProj() {
+    if (!mapReady || !map) return;
+    try {
+      var c = map.getCenter();
+      var p0 = map.lngLatToContainer([c.lng, c.lat]);
+      var p1 = map.lngLatToContainer([c.lng + 0.05, c.lat]);
+      var p2 = map.lngLatToContainer([c.lng, c.lat + 0.05]);
+      if (!p0 || !p1 || !p2) return;
+      var m0 = merc(c.lng, c.lat);
+      var m1 = merc(c.lng + 0.05, c.lat);
+      var m2 = merc(c.lng, c.lat + 0.05);
+      var kx = (p1.x - p0.x) / (m1[0] - m0[0]);
+      var ky = (p2.y - p0.y) / (m2[1] - m0[1]);
+      if (!isFinite(kx) || !isFinite(ky) || Math.abs(kx) < 1e-6 || Math.abs(ky) < 1e-6) return;
+      proj = {
+        ox: p0.x - m0[0] * kx,
+        oy: p0.y - m0[1] * ky,
+        kx: kx,
+        ky: ky
+      };
+      projectGeometry(c);
+    } catch (err) {
+      /* 地图尚未就绪，忽略 */
+    }
+  }
+
+  function projectGeometry(center) {
+    if (!graph || !proj) return;
+    var i, j, pts;
+    screenLines = [];
+    for (i = 0; i < graph.lines.length; i++) {
+      pts = graph.lines[i].coords_gcj;
+      var arr = new Array(pts.length);
+      for (j = 0; j < pts.length; j++) arr[j] = toScreen(pts[j][0], pts[j][1]);
+      screenLines.push(arr);
+    }
+    screenStations = new Array(graph.stations.length);
+    for (i = 0; i < graph.stations.length; i++) {
+      var g = graph.stations[i].gcj;
+      screenStations[i] = toScreen(g[0], g[1]);
+    }
+    var bb = graph.grid.bbox_wgs;
+    var nwG = wgs84ToGcj02(bb[0], bb[3]);
+    var seG = wgs84ToGcj02(bb[2], bb[1]);
+    var nw = toScreen(nwG[0], nwG[1]);
+    var se = toScreen(seG[0], seG[1]);
+    gridRect = [nw[0], nw[1], se[0] - nw[0], se[1] - nw[1]];
+
+    var lat = center.lat;
+    var dLon = 800 / (111320 * Math.cos(lat * PI / 180));
+    var rp = toScreen(center.lng + dLon, center.lat);
+    var rp0 = toScreen(center.lng, center.lat);
+    circleRadius = Math.abs(rp[0] - rp0[0]);
+  }
+
+  function resizeCanvas() {
+    var w = window.innerWidth, h = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (w === cssW && h === cssH && canvas.width === Math.round(w * dpr)) return;
+    cssW = w; cssH = h;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    state.projDirty = true;
+  }
+
+  function draw(ts) {
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    if (state.useFallback) drawGraticule();
+
+    // 数据层
+    if (gridRect && (state.mode === "iso" ? iso !== null : true)) {
+      var gr = gridRect;
+      if (gr[2] > 0 && gr[3] > 0 && gr[0] < cssW && gr[1] < cssH && gr[0] + gr[2] > 0 && gr[1] + gr[3] > 0) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(offCanvas, gr[0], gr[1], gr[2], gr[3]);
+      }
+    }
+
+    if (state.showMetro) drawMetro();
+    if (state.mode === "walk" && state.showCircles) drawCircles();
+    if (state.mode === "iso" && state.origin && proj) drawPin(ts);
+  }
+
+  function drawGraticule() {
+    if (!proj) return;
+    ctx.save();
+    ctx.strokeStyle = "rgba(110, 170, 235, 0.05)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    var lng, lat, a, b;
+    for (lng = 115.7; lng <= 117.1; lng += 0.05) {
+      a = toScreen(lng, 39.3); b = toScreen(lng, 40.6);
+      if (a[0] < -40 || a[0] > cssW + 40) continue;
+      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    }
+    for (lat = 39.3; lat <= 40.6; lat += 0.05) {
+      a = toScreen(115.7, lat); b = toScreen(117.1, lat);
+      if (a[1] < -40 || a[1] > cssH + 40) continue;
+      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawMetro() {
+    if (!screenLines) return;
+    var i, j, arr;
+    var zoom = 12;
+
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // 线路
+    for (i = 0; i < screenLines.length; i++) {
+      arr = screenLines[i];
+      if (!arr || !arr.length) continue;
+      ctx.beginPath();
+      ctx.moveTo(arr[0][0], arr[0][1]);
+      for (j = 1; j < arr.length; j++) ctx.lineTo(arr[j][0], arr[j][1]);
+      ctx.strokeStyle = graph.lines[i].color || "#7dd3fc";
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = 1.35;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 站点
+    try { zoom = map.getZoom(); } catch (e) { zoom = 12; }
+
+    if (state.mode === "iso" && iso) {
+      var T = iso.T, maxMin = state.maxMin;
+      ctx.beginPath();
+      for (i = 0; i < screenStations.length; i++) {
+        if (!(T[i] <= maxMin)) continue;
+        var sp = screenStations[i];
+        if (sp[0] < -20 || sp[0] > cssW + 20 || sp[1] < -20 || sp[1] > cssH + 20) continue;
+        ctx.moveTo(sp[0] + 1.9, sp[1]);
+        ctx.arc(sp[0], sp[1], 1.9, 0, TAU);
+      }
+      ctx.fillStyle = "rgba(235, 252, 255, 0.88)";
+      ctx.fill();
+
+      ctx.beginPath();
+      for (i = 0; i < screenStations.length; i++) {
+        if (T[i] <= maxMin) continue;
+        var sp2 = screenStations[i];
+        if (sp2[0] < -20 || sp2[0] > cssW + 20 || sp2[1] < -20 || sp2[1] > cssH + 20) continue;
+        ctx.moveTo(sp2[0] + 1.4, sp2[1]);
+        ctx.arc(sp2[0], sp2[1], 1.4, 0, TAU);
+      }
+      ctx.fillStyle = "rgba(150, 190, 225, 0.32)";
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      for (i = 0; i < screenStations.length; i++) {
+        var sp3 = screenStations[i];
+        if (sp3[0] < -20 || sp3[0] > cssW + 20 || sp3[1] < -20 || sp3[1] > cssH + 20) continue;
+        ctx.moveTo(sp3[0] + 1.9, sp3[1]);
+        ctx.arc(sp3[0], sp3[1], 1.9, 0, TAU);
+      }
+      ctx.fillStyle = "rgba(235, 250, 255, 0.92)";
+      ctx.fill();
+    }
+
+    // 站名
+    if (zoom >= 12.5 && graph) {
+      ctx.font = '11px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(205, 228, 250, 0.72)";
+      for (i = 0; i < screenStations.length; i++) {
+        var st = screenStations[i];
+        if (st[0] < -60 || st[0] > cssW + 60 || st[1] < -30 || st[1] > cssH + 30) continue;
+        ctx.fillText(graph.stations[i].name, st[0] + 5, st[1] - 6);
+      }
+    }
+  }
+
+  function drawCircles() {
+    if (!screenStations) return;
+    var r = Math.max(3, circleRadius);
+    ctx.save();
+    ctx.beginPath();
+    for (var i = 0; i < screenStations.length; i++) {
+      var sp = screenStations[i];
+      if (sp[0] < -r || sp[0] > cssW + r || sp[1] < -r || sp[1] > cssH + r) continue;
+      ctx.moveTo(sp[0] + r, sp[1]);
+      ctx.arc(sp[0], sp[1], r, 0, TAU);
+    }
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "rgba(255, 170, 160, 0.5)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPin(ts) {
+    var o = state.origin;
+    if (!o || !o.gcj) return;
+    var sp = toScreen(o.gcj[0], o.gcj[1]);
+    var x = sp[0], y = sp[1];
+    if (x < -40 || x > cssW + 40 || y < -40 || y > cssH + 40) return;
+    var phase = (ts % 2000) / 2000;
+    var r = 7 + 24 * phase;
+    var alpha = 0.55 * (1 - phase);
+
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.strokeStyle = "rgba(103, 232, 249, " + alpha.toFixed(3) + ")";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.55, 0, TAU);
+    ctx.strokeStyle = "rgba(103, 232, 249, " + (alpha * 0.6).toFixed(3) + ")";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.shadowColor = "rgba(103, 232, 249, 0.9)";
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, TAU);
+    ctx.fillStyle = "#eafcff";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, 2.4, 0, TAU);
+    ctx.fillStyle = "#0ea5e9";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    if (!ctx) return;
+    resizeCanvas();
+    if (!mapReady) return;
+    if (state.projDirty) { updateProj(); state.projDirty = false; }
+    if (state.rebuildPending) { rebuildGridImage(); state.rebuildPending = false; }
+    draw(ts);
+  }
+
+  /* =====================================================================
+   * 9. 交互
+   * ===================================================================== */
+  function onMapClick(e) {
+    if (!graph || state.mode !== "iso") return;
+    var lng = e.lnglat.getLng(), lat = e.lnglat.getLat();
+    // 优先吸附地铁站
+    if (screenStations) {
+      var best = -1, bd = 15 * 15;
+      for (var i = 0; i < screenStations.length; i++) {
+        var sp = screenStations[i];
+        var dx = sp[0] - e.pixel.x, dy = sp[1] - e.pixel.y;
+        var dd = dx * dx + dy * dy;
+        if (dd < bd) { bd = dd; best = i; }
+      }
+      if (best >= 0) {
+        setOriginStation(best);
+        return;
+      }
+    }
+    var wg = gcj02ToWgs84(lng, lat);
+    setOriginPoint(wg[0], wg[1], lng, lat);
+  }
+
+  function onMapMove(e) {
+    if (state.mode !== "iso" || !iso || !state.origin) { hideTooltip(); return; }
+    var lng = e.lnglat.getLng(), lat = e.lnglat.getLat();
+    var wg = gcj02ToWgs84(lng, lat);
+    var info = gridLookup(wg[0], wg[1]);
+    if (!info) { hideTooltip(); return; }
+
+    var T = iso.T;
+    var t = Infinity, sid = -1, wmin = Infinity;
+    if (info.st0 >= 0 && isFinite(info.w0)) {
+      var a = T[info.st0] + info.w0;
+      if (a < t) { t = a; sid = info.st0; wmin = info.w0; }
+    }
+    if (info.st1 >= 0 && isFinite(info.w1)) {
+      var b = T[info.st1] + info.w1;
+      if (b < t) { t = b; sid = info.st1; wmin = info.w1; }
+    }
+    if (sid < 0 || !isFinite(t)) { hideTooltip(); return; }
+
+    var tip = $("#tooltip");
+    tip.querySelector(".tt-time").textContent = "距 " + (state.origin.name || "起点") + " 约 " + Math.max(1, Math.round(t)) + " 分钟";
+    var lines = routeLines(sid);
+    var route = lines.length ? lines.slice(0, 4).join(" → ") + (lines.length > 4 ? " …" : "") : "地铁";
+    tip.querySelector(".tt-route").textContent = "经 " + route;
+    tip.querySelector(".tt-walk").textContent = graph.stations[sid].name + "站 · 出站步行 " + Math.round(wmin) + " 分钟";
+
+    var rect = $("#map").getBoundingClientRect();
+    tip.style.left = (rect.left + e.pixel.x) + "px";
+    tip.style.top = (rect.top + e.pixel.y) + "px";
+    tip.classList.add("show");
+    state.hover = { p: info.p, sid: sid, t: t };
+  }
+
+  function hideTooltip() {
+    $("#tooltip").classList.remove("show");
+    state.hover = null;
+  }
+
+  function routeLines(sid) {
+    if (!iso || !iso.best) return [];
+    var cur = iso.best[sid];
+    if (cur < 0) return [];
+    var lines = [];
+    var guard = 0;
+    while (cur >= 0 && guard++ < 4000) {
+      var ln = states[cur].line;
+      if (!lines.length || lines[lines.length - 1] !== ln) lines.push(ln);
+      cur = iso.prev[cur];
+    }
+    lines.reverse();
+    return lines;
+  }
+
+  /* =====================================================================
+   * 10. UI 绑定
+   * ===================================================================== */
+  function bindUI() {
+    // 模式切换
+    Array.prototype.forEach.call(document.querySelectorAll(".mode-btn"), function (btn) {
+      btn.addEventListener("click", function () {
+        var mode = btn.dataset.mode;
+        if (mode === state.mode) return;
+        state.mode = mode;
+        Array.prototype.forEach.call(document.querySelectorAll(".mode-btn"), function (b) {
+          var on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        syncModeUI();
+        state.rebuildPending = true;
+        hideTooltip();
+        updateLegend();
+      });
+    });
+
+    // 时间滑块
+    var slider = $("#timeSlider");
+    slider.addEventListener("input", function () {
+      state.maxMin = Number(slider.value);
+      $("#timeReadout").textContent = state.maxMin + " 分钟";
+      syncChips();
+      state.rebuildPending = true;
+      updateLegend();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#timeChips .chip"), function (chip) {
+      chip.addEventListener("click", function () {
+        state.maxMin = Number(chip.dataset.min);
+        slider.value = String(state.maxMin);
+        $("#timeReadout").textContent = state.maxMin + " 分钟";
+        syncChips();
+        state.rebuildPending = true;
+        updateLegend();
+      });
+    });
+
+    // 地铁线路网
+    function toggleMetro() {
+      state.showMetro = !state.showMetro;
+      $("#toggleMetro").classList.toggle("active", state.showMetro);
+      $("#toggleMetro2").classList.toggle("active", state.showMetro);
+    }
+    $("#toggleMetro").classList.add("active");
+    $("#toggleMetro2").classList.add("active");
+    $("#toggleMetro").addEventListener("click", toggleMetro);
+    $("#toggleMetro2").addEventListener("click", toggleMetro);
+
+    // 步行模式开关
+    $("#toggleCircles").addEventListener("click", function () {
+      state.showCircles = !state.showCircles;
+      this.classList.toggle("active", state.showCircles);
+    });
+    $("#toggleMulti").addEventListener("click", function () {
+      state.multiLine = !state.multiLine;
+      this.classList.toggle("active", state.multiLine);
+      $("#toggle1015").disabled = state.multiLine;
+      $("#toggle1015").style.opacity = state.multiLine ? "0.45" : "";
+      state.rebuildPending = true;
+      updateLegend();
+    });
+    $("#toggle1015").addEventListener("click", function () {
+      state.show1015 = !state.show1015;
+      this.classList.toggle("active", state.show1015);
+      state.rebuildPending = true;
+      updateLegend();
+    });
+
+    // 环线统计
+    $("#statsToggle").addEventListener("click", function () {
+      state.statsOpen = !state.statsOpen;
+      $("#statsCard").hidden = !state.statsOpen;
+      this.classList.toggle("active", state.statsOpen);
+      this.textContent = state.statsOpen ? "收起统计" : "环线统计";
+    });
+
+    syncChips();
+    syncModeUI();
+  }
+
+  function syncChips() {
+    Array.prototype.forEach.call(document.querySelectorAll("#timeChips .chip"), function (chip) {
+      chip.classList.toggle("active", Number(chip.dataset.min) === state.maxMin);
+    });
+  }
+
+  function syncModeUI() {
+    var isIso = state.mode === "iso";
+    $("#isoControls").hidden = !isIso;
+    $("#walkControls").hidden = isIso;
+    $("#originPanel").hidden = !isIso;
+    $("#isoKpi").hidden = !isIso;
+    $("#walkKpi").hidden = isIso;
+    $("#statsToggle").hidden = isIso;
+    $("#statsToggle").classList.toggle("active", state.statsOpen);
+    $("#statsToggle").textContent = state.statsOpen ? "收起统计" : "环线统计";
+    $("#statsCard").hidden = isIso || !state.statsOpen;
+    if (!isIso) hideTooltip();
+    if (!isIso) { state.rebuildPending = true; }
+  }
+
+  /* =====================================================================
+   * 11. 图例与统计卡片
+   * ===================================================================== */
+  function updateLegend() {
+    var el = $("#legend");
+    var html = "";
+    if (state.mode === "iso") {
+      var items = [
+        { s: 0, e: 15, c: "#67e8f9", label: "0–15 分钟" },
+        { s: 15, e: 30, c: "#38bdf8", label: "15–30" },
+        { s: 30, e: 45, c: "#818cf8", label: "30–45" },
+        { s: 45, e: 60, c: "#e879f9", label: "45–60" },
+        { s: 60, e: 75, c: "#fb7185", label: "60–75" }
+      ];
+      items.forEach(function (it) {
+        var off = it.s >= state.maxMin ? " off" : "";
+        html += '<span class="item' + off + '"><i class="dot" style="background:' + it.c + '"></i>' + it.label + "</span>";
+      });
+      html += '<span class="item note">门到门时间 · 含进出站 / 换乘</span>';
+    } else if (state.multiLine) {
+      var cols = ["", "#38bdf8", "#a78bfa", "#fbbf24", "#f472b6"];
+      var names = ["", "1 条线", "2 条线", "3 条线", "4 条线"];
+      for (var i = 1; i <= 4; i++) {
+        html += '<span class="item"><i class="dot" style="background:' + cols[i] + '"></i>' + names[i] + "</span>";
+      }
+      html += '<span class="item note">10 分钟步行内可直达的地铁线路数</span>';
+    } else {
+      html += '<span class="item"><i class="dot" style="background:#10b981"></i>0–5 分钟</span>';
+      html += '<span class="item"><i class="dot" style="background:#0ea5e9"></i>5–10 分钟</span>';
+      var off15 = state.show1015 ? "" : " off";
+      html += '<span class="item' + off15 + '"><i class="dot" style="background:#f59e0b"></i>10–15 分钟</span>';
+      html += '<span class="item note">真实步行路网 · 灰色底 = 地铁盲区</span>';
+    }
+    el.innerHTML = html;
+  }
+
+  function buildStatsCard() {
+    var card = $("#statsCard");
+    var rings = graph.ring_stats;
+    if (!rings || !rings.length) { card.hidden = true; return; }
+    var maxGap = -Infinity, maxRing = null;
+    rings.forEach(function (r) { if (r.illusion_gap_pct > maxGap) { maxGap = r.illusion_gap_pct; maxRing = r; } });
+
+    var html = '<div class="stats-title">10 分钟步行覆盖 · 环线对比</div>';
+    html += '<div class="stats-sub">真实路网 vs 800m 直线理想圆</div>';
+    rings.forEach(function (r) {
+      var naive = r.naive_800m_pct;
+      var real = r.real_10m_pct;
+      var gap = r.illusion_gap_pct;
+      html += '<div class="ring-row">';
+      html += '<div class="ring-head"><b>' + r.ring + "</b><span>" + fmt1(r.area_km2) + " km²</span></div>";
+      html += '<div class="bars">';
+      html += '<div class="bar-track"><span class="bar-fill naive" style="width:' + Math.min(100, naive) + '%"></span></div>';
+      html += '<div class="bar-track"><span class="bar-fill real" style="width:' + Math.min(100, real) + '%"></span></div>';
+      html += "</div>";
+      html += '<div class="ring-meta">';
+      html += '<span><i class="dot naive"></i>直线圆 ' + fmt1(naive) + "%</span>";
+      html += '<span><i class="dot real"></i>真实 ' + fmt1(real) + "%</span>";
+      html += "<em>幻觉 +" + fmt1(gap) + "pp</em>";
+      html += "</div></div>";
+    });
+    if (maxRing) {
+      html += '<div class="stats-callout">' + maxRing.ring + " 800m 直线圆覆盖 <b>" + fmt1(maxRing.naive_800m_pct) +
+        "%</b>，真实步行 10 分钟仅 <b>" + fmt1(maxRing.real_10m_pct) + "%</b> —— 其中 <b>" +
+        fmt1(maxRing.illusion_gap_pct) + "</b> 个百分点是「直线圆幻觉」。</div>";
+    }
+    card.innerHTML = html;
+  }
+
+  /* =====================================================================
+   * 12. 启动
+   * ===================================================================== */
+  function fatal(title, sub) {
+    $("#bootRing").style.display = "none";
+    $("#bootTitle").textContent = title;
+    var subEl = $("#bootSub");
+    subEl.className = "boot-sub boot-error";
+    subEl.innerHTML = sub;
+  }
+
+  function boot() {
+    canvas = $("#overlayCanvas");
+    ctx = canvas.getContext("2d");
+    resizeCanvas();
+
+    initMap();
+    bindUI();
+    requestAnimationFrame(frame);
+
+    loadData().then(function () {
+      // 数据就绪后若地图仍在加载，先完成一次投影
+      state.projDirty = true;
+    }).catch(function (err) {
+      console.error(err);
+      fatal(
+        "数据加载失败",
+        "请确认页面通过本地静态服务器打开（例如 <code>http://localhost:8000/metro.html</code>），" +
+        "而不是直接双击 HTML 文件。<br>缺失文件：" + DATA_BASE + "metro_graph.json / walk_grid.bin"
+      );
+    });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
