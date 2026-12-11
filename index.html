@@ -830,12 +830,271 @@
       .fab-btn { width: 40px; height: 40px; }
       .amap-logo, .amap-copyright { bottom: 2px !important; }
     }
+
+    /* =====================================================================
+       统一三模式：驾车分时 / 地铁等时 / 10 分钟步行
+       ===================================================================== */
+    #map, .amap-container { background: #060b16 !important; }
+    #metroOverlay {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 4;
+    }
+    .mode-switch {
+      position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; gap: 2px;
+      height: 42px; padding: 4px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 600; height: 34px; padding: 0 15px;
+      border-radius: 999px; cursor: pointer; white-space: nowrap;
+      letter-spacing: 0.2px;
+      transition: color 0.18s, background 0.22s, box-shadow 0.22s;
+    }
+    .mode-btn:hover { color: var(--text); }
+    .mode-btn.active {
+      color: #fff;
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent), 0 0 16px var(--accent-soft);
+    }
+    .mode-kpi {
+      position: absolute; top: 20px; right: 22px; z-index: 20;
+      height: 42px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 0 0 0 18px; white-space: nowrap;
+    }
+    .mk-label { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+    .mk-num {
+      font-size: 21px; font-weight: 800; line-height: 1.08; color: #fff;
+      font-variant-numeric: tabular-nums; letter-spacing: -0.5px;
+    }
+    .mk-unit { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+    .mk-sep { color: rgba(148, 163, 184, 0.35); font-size: 12px; margin: 0 1px; }
+    .mk-sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 500; }
+    .mk-sub b { color: var(--accent); font-weight: 700; font-size: 14px; }
+    .walk-pill {
+      position: absolute; top: 20px; left: 22px; z-index: 20;
+      height: 42px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 0 16px; font-size: 14.5px; font-weight: 600; letter-spacing: 0.2px;
+    }
+    .walk-pill .wp-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 10px var(--accent);
+    }
+    .walk-pill-short { display: none; }
+
+    .metro-dock, .walk-dock {
+      position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
+      width: min(640px, calc(100vw - 148px)); padding: 13px 20px 12px;
+      border-radius: 22px; z-index: 20;
+      display: flex; flex-direction: column; gap: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .md-row { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+    .md-row-between { justify-content: space-between; }
+    .md-label { font-size: 12px; color: var(--muted); white-space: nowrap; flex-shrink: 0; font-weight: 500; }
+    .md-readout {
+      font-size: 13.5px; font-weight: 700; color: var(--accent);
+      min-width: 58px; text-align: left; font-variant-numeric: tabular-nums;
+    }
+    .md-chips { display: flex; align-items: center; gap: 3px; }
+    .md-chip {
+      border: none; background: transparent;
+      color: var(--muted); font-size: 12px; font-weight: 600;
+      height: 28px; padding: 0 10px; border-radius: 999px;
+      cursor: pointer; transition: color 0.16s, background 0.18s;
+      font-variant-numeric: tabular-nums;
+    }
+    .md-chip:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+    .md-chip.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .md-slider {
+      -webkit-appearance: none; appearance: none; flex: 1; min-width: 110px;
+      height: 4px; border-radius: 999px; outline: none; cursor: pointer;
+      background: rgba(148, 163, 184, 0.22);
+    }
+    .md-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; border: 2.5px solid var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), 0 2px 10px rgba(0, 0, 0, 0.45);
+      cursor: grab; transition: transform 0.15s;
+    }
+    .md-slider::-webkit-slider-thumb:hover { transform: scale(1.12); }
+    .md-slider::-moz-range-thumb {
+      width: 15px; height: 15px; border-radius: 50%;
+      background: #fff; border: 2.5px solid var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), 0 2px 10px rgba(0, 0, 0, 0.45);
+      cursor: grab;
+    }
+    .md-toggle {
+      border: none; background: rgba(255, 255, 255, 0.06);
+      color: var(--muted); font-size: 12px; font-weight: 600;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      cursor: pointer; transition: color 0.16s, background 0.18s, box-shadow 0.18s;
+      white-space: nowrap;
+    }
+    .md-toggle:hover { color: var(--text); background: rgba(255, 255, 255, 0.11); }
+    .md-toggle.active {
+      background: var(--accent-soft); color: #fff;
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .md-toggle.sub.active {
+      background: rgba(251, 113, 133, 0.18); color: #fecdd3;
+      box-shadow: inset 0 0 0 1px #fb7185;
+    }
+    .md-toggle:disabled { opacity: 0.35; cursor: default; }
+    .md-inline-legend {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-size: 11px; color: rgba(203, 213, 225, 0.72);
+    }
+    .md-inline-legend .lg-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .md-inline-legend .lg-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .md-note { font-size: 11px; color: rgba(203, 213, 225, 0.56); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .walk-stats {
+      position: absolute; top: 76px; right: 22px; width: 276px;
+      padding: 15px 16px; border-radius: 18px; z-index: 20;
+      max-height: calc(100vh - 230px); overflow: auto;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .walk-stats { display: none; }
+    body[data-mode="walk"] .walk-stats.open { display: block; }
+    .ws-title { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: #fff; }
+    .ws-sub { font-size: 10.5px; color: var(--muted); margin: 3px 0 12px; }
+    .ws-row { padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+    .ws-row:first-of-type { border-top: 0; padding-top: 0; }
+    .ws-row.hl {
+      background: var(--accent-soft); box-shadow: inset 2.5px 0 0 var(--accent);
+      border-radius: 10px; padding: 8px 10px; margin: 2px -8px;
+    }
+    .ws-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+    .ws-head b { font-size: 12px; font-weight: 600; color: #f1f5f9; }
+    .ws-head span { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .ws-bars { display: flex; flex-direction: column; gap: 3px; }
+    .ws-track {
+      position: relative; height: 4.5px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07); overflow: hidden;
+    }
+    .ws-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+    .ws-fill.naive { background: rgba(251, 113, 133, 0.55); }
+    .ws-fill.real { background: linear-gradient(90deg, #34d399, #38bdf8); box-shadow: 0 0 8px rgba(52, 211, 153, 0.4); }
+    .ws-meta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px;
+      margin-top: 5px; font-size: 10px; color: rgba(203, 213, 225, 0.72); font-variant-numeric: tabular-nums;
+    }
+    .ws-meta em { font-style: normal; color: #fda4af; margin-left: auto; font-weight: 600; }
+    .ws-callout {
+      margin-top: 11px; padding: 10px 12px; border-radius: 12px;
+      border-left: 2.5px solid var(--accent); background: rgba(255, 255, 255, 0.05);
+      font-size: 11px; line-height: 1.6; color: #e2e8f0;
+    }
+    .ws-callout b { color: #fff; font-variant-numeric: tabular-nums; }
+
+    #metroTip {
+      position: fixed; z-index: 40; pointer-events: none;
+      transform: translate(-50%, calc(-100% - 14px));
+      opacity: 0; transition: opacity 0.12s;
+      background: rgba(8, 13, 26, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px; padding: 8px 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      max-width: 300px; white-space: nowrap;
+    }
+    #metroTip.show { opacity: 1; }
+    #metroTip .mt-time { font-size: 13.5px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    #metroTip .mt-route { font-size: 11px; color: #e2e8f0; margin-top: 2px; }
+    #metroTip .mt-walk { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+    /* Hide legacy floating legend & stacked origin-meta box to keep map canvas clean like drive mode */
+    .metro-legend { display: none !important; }
+    .origin-meta { display: none !important; }
+    .about-metro-p { border-left: 2px solid var(--accent); padding-left: 11px; }
+
+    /* ---- 按模式显隐 ---- */
+    body[data-mode="drive"] .metro-legend,
+    body[data-mode="drive"] #statsCard,
+    body[data-mode="drive"] #metroTip { display: none !important; }
+    body[data-mode="metro"] .tut-layer,
+    body[data-mode="walk"] .tut-layer,
+    body[data-mode="metro"] .tut-card,
+    body[data-mode="walk"] .tut-card { display: none !important; }
+    body[data-mode="drive"] #metroOverlay,
+    body[data-mode="drive"] #modeSwitch ~ #metroDock,
+    body[data-mode="drive"] #metroDock,
+    body[data-mode="drive"] #walkDock,
+    body[data-mode="drive"] #metroKpi,
+    body[data-mode="drive"] #walkKpi,
+    body[data-mode="drive"] #walkPill,
+    body[data-mode="drive"] #metroTip { display: none !important; }
+
+    body[data-mode="metro"] .timeline-dock,
+    body[data-mode="walk"] .timeline-dock,
+    body[data-mode="metro"] .fab-stack,
+    body[data-mode="walk"] .fab-stack,
+    body[data-mode="metro"] #heroKpi,
+    body[data-mode="walk"] #heroKpi,
+    body[data-mode="metro"] .origin-pin,
+    body[data-mode="walk"] .origin-pin { display: none !important; }
+
+    body[data-mode="metro"] .dest-tag,
+    body[data-mode="walk"] .dest-tag,
+    body[data-mode="metro"] .lm-dot,
+    body[data-mode="walk"] .lm-dot { display: none !important; }
+
+    body[data-mode="walk"] .top-left { display: none; }
+    body[data-mode="metro"] #walkPill,
+    body[data-mode="metro"] #walkKpi,
+    body[data-mode="walk"] #metroKpi,
+    body[data-mode="walk"] #metroTip { display: none !important; }
+    body[data-mode="metro"] #walkDock { display: none !important; }
+    body[data-mode="walk"] #metroDock { display: none !important; }
+    body[data-mode="metro"] #walkStats { display: none !important; }
+
+    @media (max-width: 720px) {
+      .mode-switch { top: 66px; height: 38px; padding: 3px; }
+      .mode-btn { height: 32px; font-size: 11.5px; padding: 0 10px; }
+      .mode-kpi { top: 12px; right: 12px; height: 44px; padding: 0 12px; gap: 5px; }
+      .mode-kpi .mk-label { display: none; }
+      .mk-num { font-size: 17px; }
+      .mk-sub { font-size: 10px; }
+      .mk-sub b { font-size: 12px; }
+      .walk-pill { top: 12px; left: 12px; height: 44px; font-size: 13px; padding: 0 14px; }
+      .walk-pill-long { display: none; }
+      .walk-pill-short { display: inline; }
+      .metro-dock, .walk-dock {
+        left: 12px; right: 12px; bottom: 28px; transform: none;
+        width: auto; padding: 10px 14px 9px; border-radius: 18px; gap: 8px;
+      }
+      .md-label { display: none; }
+      .md-slider { flex: 1 1 100%; order: 2; }
+      .md-chips { order: 3; width: 100%; justify-content: space-between; }
+      .md-chip { flex: 1; text-align: center; padding: 4px 0; }
+      .md-readout { order: 1; margin-left: auto; }
+      .md-toggle { font-size: 10.5px; padding: 6px 9px; }
+      .walk-stats {
+        position: fixed; left: 12px; right: 12px; top: auto; bottom: 92px;
+        width: auto; max-height: 52vh; z-index: 30;
+      }
+      .walk-stats.open { display: block; }
+      .metro-legend {
+        left: 12px; right: 12px; bottom: 96px; max-width: none;
+        padding: 7px 11px; gap: 3px 9px;
+      }
+      .metro-legend .item { font-size: 10px; }
+      .origin-meta { display: none !important; }
+    }
   </style>
 </head>
-<body class="is-rush">
+<body class="is-rush" data-mode="drive">
   <div id="map"></div>
   <div id="darkBasemapFilter"></div>
   <canvas id="glOverlay"></canvas>
+  <canvas id="metroOverlay"></canvas>
 
   <!-- 1. Top-left: Clean single origin pill -->
   <div class="top-left">
@@ -844,6 +1103,38 @@
       <span class="sep">·</span>
       <span id="originNameText">中关村</span>
       <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="origin-meta" id="originMeta" hidden></div>
+  </div>
+
+  <!-- 1b. Top-center: unified three-mode switcher -->
+  <nav class="mode-switch glass" id="modeSwitch" role="tablist" aria-label="模式切换">
+    <button class="mode-btn active" data-mode="drive" role="tab" aria-selected="true">驾车分时</button>
+    <button class="mode-btn" data-mode="metro" role="tab" aria-selected="false">地铁等时</button>
+    <button class="mode-btn" data-mode="walk" role="tab" aria-selected="false">10分步行</button>
+  </nav>
+
+  <!-- 1c. Walk mode: fixed origin pill + unified KPI pills with ? about button -->
+  <div class="walk-pill glass" id="walkPill">
+    <span class="wp-dot"></span>
+    <span class="walk-pill-long">北京 · 10 分钟步行圈</span>
+    <span class="walk-pill-short">10 分钟步行圈</span>
+  </div>
+  <div class="mode-kpi glass" id="metroKpi">
+    <span class="mk-num" id="kpiArea">—</span><span class="mk-unit">km²</span>
+    <span class="mk-sep">·</span>
+    <span class="mk-sub"><b id="kpiStations">—</b> 站</span>
+    <button class="about-link about-link-extra" title="模型估算 · 这是怎么算的？" aria-label="模型说明">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.4-2.6 3.5"/><line x1="12" y1="16.8" x2="12.01" y2="16.8"/></svg>
+    </button>
+  </div>
+  <div class="mode-kpi glass" id="walkKpi">
+    <span class="mk-label">五环内</span>
+    <span class="mk-num" id="kpiWalkPct">—</span><span class="mk-unit">%</span>
+    <span class="mk-sep">·</span>
+    <span class="mk-sub"><b id="kpiWalkArea">—</b> km²</span>
+    <button class="about-link about-link-extra" title="模型估算 · 这是怎么算的？" aria-label="模型说明">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.4-2.6 3.5"/><line x1="12" y1="16.8" x2="12.01" y2="16.8"/></svg>
     </button>
   </div>
 
@@ -922,6 +1213,54 @@
     </div>
   </div>
 
+  <!-- 3b. Metro dock (clean, purpose-built: duration slider + operational periods + lines toggle) -->
+  <div class="metro-dock glass" id="metroDock">
+    <div class="dock-top-row">
+      <div class="dur-slider-wrap">
+        <span class="dur-label"><span class="dur-prefix">坐多久</span><strong id="timeReadout">45 分钟</strong></span>
+        <input type="range" class="md-slider" id="timeSlider" min="15" max="75" step="5" value="45" aria-label="地铁等时时间">
+      </div>
+      <div class="tl-ticks" id="metroTicks">
+        <button class="tl-tick" data-h="8">早高峰</button>
+        <button class="tl-tick" data-h="14">平峰</button>
+        <button class="tl-tick active" data-h="18">晚高峰</button>
+        <button class="tl-tick" data-h="22">夜间</button>
+      </div>
+      <button class="md-toggle active" id="toggleMetro" style="height:28px;padding:0 10px;font-size:11.5px">线路网</button>
+    </div>
+  </div>
+
+  <!-- 3c. Walk dock (aligned with drive timeline-dock style) -->
+  <div class="walk-dock glass" id="walkDock">
+    <div class="md-row md-row-between" style="flex-wrap:wrap;gap:8px">
+      <div class="md-row" style="gap:6px;flex-wrap:wrap">
+        <button class="md-toggle sub" id="toggleCircles">800m 理想圆</button>
+        <button class="md-toggle" id="toggleMulti">多线红利</button>
+        <button class="md-toggle" id="toggle1015">10–15 分钟</button>
+        <button class="md-toggle active" id="toggleMetro2">线路网</button>
+        <button class="md-toggle" id="statsToggle">环线对比</button>
+      </div>
+      <div class="md-inline-legend">
+        <span class="lg-item"><span class="lg-dot" style="background:#34d399"></span>0–5分</span>
+        <span class="lg-item"><span class="lg-dot" style="background:#38bdf8"></span>5–10分</span>
+        <span class="lg-item"><span class="lg-dot" style="background:#fb7185"></span>800m圆</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3d. Metro / walk legend -->
+  <div class="metro-legend glass" id="legend"></div>
+
+  <!-- 3e. Walk ring stats card -->
+  <aside class="walk-stats glass" id="statsCard"></aside>
+
+  <!-- 3f. Metro hover tooltip -->
+  <div id="metroTip">
+    <div class="mt-time"></div>
+    <div class="mt-route"></div>
+    <div class="mt-walk"></div>
+  </div>
+
   <!-- 4. Bottom-right: Compare 03:00 toggle + Share -->
   <div class="fab-stack">
     <button class="fab-btn glass active" id="btnCompare" title="对比凌晨轮廓">
@@ -950,6 +1289,7 @@
     <p>本页面基于 OpenStreetMap 真实道路拓扑与《中国主要城市交通分析报告》典型工作日分时拥堵曲线，采用经典 BPR 路阻模型离线计算 1 小时驾车到达时间场（非实时路况）。</p>
     <p id="aboutValidation">以北京为例，模型在 5 对跨城正交走廊、共 140 个典型周三整点实测对比中，综合平均绝对百分比误差（MAPE）为 12.5%。</p>
     <p>蓝青色虚线轮廓代表凌晨 03:00 自由流时的可达边界，用以直观呈现早晚高峰拥堵对城市可达空间的压缩程度。</p>
+    <p class="about-metro-p" id="aboutMetroP" hidden>「地铁等时」与「10 分钟步行」基于 OpenStreetMap 真实步行路网与运营轨交数据（覆盖 28 条运营轨交线路与 1,257 个真实出入口）。地铁按门到门计算：步行到站 + 候车 + 乘车 + 换乘 + 出站步行；步行覆盖为沿真实路网的 10 分钟可达范围，而非 800m 直线圆。数据：© OpenStreetMap contributors (ODbL)。</p>
     <div class="meta-line">路网数据：© OpenStreetMap contributors (ODbL) · 底图服务：高德地图</div>
     <div class="modal-btn-row">
       <button class="modal-close" id="btnReplayTut" style="background:var(--accent-soft);color:var(--accent)">教程</button>
@@ -1065,6 +1405,7 @@
     let hintDismissed = false;
 
     let state = {
+      mode: "drive",
       cityId: "bj",
       cityFolder: "beijing",
       originId: "zgc",
@@ -1101,7 +1442,9 @@
         uniform sampler2D u_tex_ref;
         uniform float u_blend;
         uniform float u_maxSec;
-        uniform float u_gridSize;
+        uniform vec2 u_gridSize;
+        uniform float u_secStep;
+        uniform float u_paletteMode;
         uniform float u_zoom;
         uniform float u_isRush;
         uniform float u_showRef;
@@ -1113,11 +1456,11 @@
         float decodeTexelRaw(sampler2D tex, vec2 ij) {
           vec2 uv = (ij + 0.5) / u_gridSize;
           float v = texture2D(tex, clamp(uv, 0.0, 1.0)).r * 255.0;
-          return (v > 250.5) ? 65535.0 : v * 15.0;
+          return (v > 250.5) ? 65535.0 : v * u_secStep;
         }
         float decodeTexelSmooth(sampler2D tex, vec2 ij) {
           float s = decodeTexelRaw(tex, ij);
-          return (s > 40000.0) ? 3780.0 : s;
+          return (s > 40000.0) ? (u_maxSec + 240.0) : s;
         }
         float sampleSecInterior(sampler2D tex, vec2 uv) {
           vec2 p = uv * u_gridSize - 0.5;
@@ -1147,7 +1490,7 @@
         }
         float sampleSecEdgeLOD(sampler2D tex, vec2 uv, float radiusTexels) {
           if (radiusTexels < 0.05) return sampleSecEdge1(tex, uv);
-          vec2 o = vec2(radiusTexels / u_gridSize);
+          vec2 o = vec2(radiusTexels) / u_gridSize;
           float c = sampleSecEdge1(tex, uv) * 4.0;
           float e = (sampleSecEdge1(tex, uv + vec2( o.x, 0.0)) +
                      sampleSecEdge1(tex, uv + vec2(-o.x, 0.0)) +
@@ -1158,6 +1501,15 @@
                      sampleSecEdge1(tex, uv + vec2( o.x, -o.y)) +
                      sampleSecEdge1(tex, uv + vec2(-o.x, -o.y)));
           return (c + e + d) / 16.0;
+        }
+        vec3 paletteWalk(float t) {
+          vec3 c0 = vec3(0.650, 0.980, 0.840);
+          vec3 c1 = vec3(0.204, 0.827, 0.600);
+          vec3 c2 = vec3(0.220, 0.741, 0.973);
+          vec3 c3 = vec3(0.110, 0.360, 0.680);
+          if (t < 0.25) return mix(c0, c1, t / 0.25);
+          if (t < 0.70) return mix(c1, c2, (t - 0.25) / 0.45);
+          return mix(c2, c3, (t - 0.70) / 0.30);
         }
         vec3 paletteFree(float t) {
           vec3 c0 = vec3(0.996, 0.941, 0.541);
@@ -1190,8 +1542,9 @@
           vec4 outColor = vec4(0.0);
           float zoomT = clamp((u_zoom - 9.5) / 3.5, 0.0, 1.0);
           float blurMask = mix(1.35, 0.20, zoomT);
-          float feather  = mix(55.0, 12.0, zoomT);
-          float rimBand  = mix(95.0, 34.0, zoomT);
+          float scaleT = clamp(u_maxSec / 3600.0, 0.16, 1.25);
+          float feather  = mix(55.0, 12.0, zoomT) * scaleT;
+          float rimBand  = mix(95.0, 34.0, zoomT) * scaleT;
 
           if (u_showRef > 0.5 && u_hasRef > 0.5 && u_refOpacity > 0.01 && u_maxSec > 30.0) {
             float refSec = sampleSecEdgeLOD(u_tex_ref, v_uv, blurMask * 1.1);
@@ -1216,10 +1569,17 @@
               float sB = sampleSecInterior(u_tex_b, v_uv);
               float secInt = (sA > 40000.0 && sB > 40000.0) ? secEdge
                            : mix(min(sA, secEdge), min(sB, secEdge), u_blend);
-              float normT = clamp(secInt / max(300.0, u_maxSec), 0.0, 1.0);
-              vec3 col = u_isRush < 0.5
-                ? mix(paletteFree(normT), paletteMid(normT), u_isRush * 2.0)
-                : mix(paletteMid(normT), paletteRush(normT), (u_isRush - 0.5) * 2.0);
+              float normT = clamp(secInt / max(180.0, u_maxSec), 0.0, 1.0);
+              vec3 col;
+              if (u_paletteMode > 1.5) {
+                col = paletteWalk(normT);
+              } else if (u_paletteMode > 0.5) {
+                col = mix(paletteFree(normT), paletteMid(normT), u_isRush * 0.45);
+              } else {
+                col = u_isRush < 0.5
+                  ? mix(paletteFree(normT), paletteMid(normT), u_isRush * 2.0)
+                  : mix(paletteMid(normT), paletteRush(normT), (u_isRush - 0.5) * 2.0);
+              }
               float rim = smoothstep(u_maxSec - rimBand, u_maxSec - feather * 0.15, secEdge) * mask;
               col += vec3(0.24, 0.28, 0.32) * rim * mix(0.45, 0.95, zoomT);
               float alpha = mask * (0.54 - 0.14 * normT) + rim * mix(0.22, 0.44, zoomT);
@@ -1270,16 +1630,20 @@
 
       let meshGcj = [];
       const vertBuf = new Float32Array((SUBDIV + 1) * (SUBDIV + 1) * 4);
-      let gridSize = 384, hasMain = false, hasRef = false;
+      let gridW = 384, gridH = 384, hasMain = false, hasRef = false;
+      let rawMode = false, rawSecStep = 15.0, rawPalMode = 0.0, rawMaxSec = 2700.0, rawRush = 0.0;
 
-      function setBbox(bboxWgs, gSize) {
-        gridSize = gSize || 384;
+      function setBbox(bboxWgs, gW, gH, linearLat = false) {
+        gridW = gW || 384;
+        gridH = gH || gridW;
         const [minLon, minLat, maxLon, maxLat] = bboxWgs;
         const myMin = wgsToMercY(minLat), myMax = wgsToMercY(maxLat);
         meshGcj = [];
         for (let j = 0; j <= SUBDIV; j++) {
           const v = j / SUBDIV;
-          const lat = mercYToWgs(myMax + v * (myMin - myMax));
+          const lat = linearLat
+            ? (maxLat + v * (minLat - maxLat))
+            : mercYToWgs(myMax + v * (myMin - myMax));
           for (let i = 0; i <= SUBDIV; i++) {
             const u = i / SUBDIV;
             meshGcj.push({ gcj: wgsToGcj(minLon + u * (maxLon - minLon), lat), u, v });
@@ -1332,15 +1696,17 @@
         const delay = d0 + (d1 - d0) * frac;
         const rushMix = Math.max(0, Math.min(1, (delay - 1.15) / 0.75));
 
-        gl.uniform1f(gl.getUniformLocation(program, "u_blend"), frac);
-        gl.uniform1f(gl.getUniformLocation(program, "u_maxSec"), state.renderDurMin * 60.0);
-        gl.uniform1f(gl.getUniformLocation(program, "u_gridSize"), gridSize);
+        gl.uniform1f(gl.getUniformLocation(program, "u_blend"), rawMode ? 0.0 : frac);
+        gl.uniform1f(gl.getUniformLocation(program, "u_maxSec"), rawMode ? rawMaxSec : state.renderDurMin * 60.0);
+        gl.uniform2f(gl.getUniformLocation(program, "u_gridSize"), gridW, gridH);
+        gl.uniform1f(gl.getUniformLocation(program, "u_secStep"), rawMode ? rawSecStep : 15.0);
+        gl.uniform1f(gl.getUniformLocation(program, "u_paletteMode"), rawMode ? rawPalMode : 0.0);
         gl.uniform1f(gl.getUniformLocation(program, "u_zoom"), map.getZoom());
-        gl.uniform1f(gl.getUniformLocation(program, "u_isRush"), rushMix);
-        gl.uniform1f(gl.getUniformLocation(program, "u_showRef"), (state.compare03 && Math.abs(hFloat - 3.0) > 0.06) ? 1.0 : 0.0);
+        gl.uniform1f(gl.getUniformLocation(program, "u_isRush"), rawMode ? rawRush : rushMix);
+        gl.uniform1f(gl.getUniformLocation(program, "u_showRef"), (!rawMode && state.compare03 && Math.abs(hFloat - 3.0) > 0.06) ? 1.0 : 0.0);
         gl.uniform1f(gl.getUniformLocation(program, "u_refOpacity"), state.refOpacity);
         gl.uniform1f(gl.getUniformLocation(program, "u_hasMain"), hasMain ? 1.0 : 0.0);
-        gl.uniform1f(gl.getUniformLocation(program, "u_hasRef"), hasRef ? 1.0 : 0.0);
+        gl.uniform1f(gl.getUniformLocation(program, "u_hasRef"), (!rawMode && hasRef) ? 1.0 : 0.0);
 
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texMain);
         gl.uniform1i(gl.getUniformLocation(program, "u_tex"), 0);
@@ -1356,16 +1722,18 @@
       return {
         setBbox,
         uploadPair(keyA, imgA, keyB, imgB) {
+          if (state.mode !== "drive") return;
+          rawMode = false;
           if (keyA !== uploadedKeyA) {
             gl.bindTexture(gl.TEXTURE_2D, texMain);
             gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gridSize, gridSize, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, imgA);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gridW, gridH, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, imgA);
             uploadedKeyA = keyA;
           }
           if (keyB !== uploadedKeyB) {
             gl.bindTexture(gl.TEXTURE_2D, texB);
             gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gridSize, gridSize, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, imgB);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gridW, gridH, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, imgB);
             uploadedKeyB = keyB;
           }
           hasMain = true;
@@ -1375,11 +1743,37 @@
           if (keyRef !== uploadedKeyRef) {
             gl.bindTexture(gl.TEXTURE_2D, texRef);
             gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gridSize, gridSize, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, img);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gridW, gridH, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, img);
             uploadedKeyRef = keyRef;
           }
           hasRef = true;
           draw();
+        },
+        uploadRawField(bboxWgs, w, h, u8Data, secStep, palMode, maxSec, rushVal = 0.0) {
+          setBbox(bboxWgs, w, h, true);
+          rawMode = true;
+          rawSecStep = secStep;
+          rawPalMode = palMode;
+          rawMaxSec = maxSec;
+          rawRush = rushVal;
+          uploadedKeyA = "";
+          gl.bindTexture(gl.TEXTURE_2D, texMain);
+          gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, w, h, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, u8Data);
+          hasMain = true;
+          draw();
+        },
+        setRawParams(maxSec, rushVal) {
+          if (!rawMode) return;
+          if (typeof maxSec === "number") rawMaxSec = maxSec;
+          if (typeof rushVal === "number") rawRush = rushVal;
+          draw();
+        },
+        clear() {
+          hasMain = false;
+          resize();
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
         },
         draw
       };
@@ -1702,22 +2096,28 @@
 
       const delay = manifest.diurnal_delay[h0] * (1 - frac) + manifest.diurnal_delay[h1] * frac;
       const rushMix = Math.max(0, Math.min(1, (delay - 1.15) / 0.75));
-      document.body.classList.toggle("is-rush", rushMix >= 0.5);
-      // Sync UI --accent with WebGL 3-stage palette: cyan -> golden-amber -> coral-red
-      let ar, ag, ab;
-      if (rushMix <= 0.5) {
-        const k = rushMix * 2;
-        ar = Math.round(56 + (245 - 56) * k);
-        ag = Math.round(189 + (158 - 189) * k);
-        ab = Math.round(248 + (11 - 248) * k);
+      document.body.classList.toggle("is-rush", state.mode === "drive" && rushMix >= 0.5);
+      if (state.mode !== "drive") {
+        // 地铁 / 步行模式沿用统一冰川青蓝主色，不受驾车时段影响
+        document.body.style.setProperty("--accent", "#38bdf8");
+        document.body.style.setProperty("--accent-soft", "rgba(56, 189, 248, 0.20)");
       } else {
-        const k = (rushMix - 0.5) * 2;
-        ar = Math.round(245 + (248 - 245) * k);
-        ag = Math.round(158 + (104 - 158) * k);
-        ab = Math.round(11 + (116 - 11) * k);
+        // Sync UI --accent with WebGL 3-stage palette: cyan -> golden-amber -> coral-red
+        let ar, ag, ab;
+        if (rushMix <= 0.5) {
+          const k = rushMix * 2;
+          ar = Math.round(56 + (245 - 56) * k);
+          ag = Math.round(189 + (158 - 189) * k);
+          ab = Math.round(248 + (11 - 248) * k);
+        } else {
+          const k = (rushMix - 0.5) * 2;
+          ar = Math.round(245 + (248 - 245) * k);
+          ag = Math.round(158 + (104 - 158) * k);
+          ab = Math.round(11 + (116 - 11) * k);
+        }
+        document.body.style.setProperty("--accent", `rgb(${ar},${ag},${ab})`);
+        document.body.style.setProperty("--accent-soft", `rgba(${ar},${ag},${ab},0.20)`);
       }
-      document.body.style.setProperty("--accent", `rgb(${ar},${ag},${ab})`);
-      document.body.style.setProperty("--accent-soft", `rgba(${ar},${ag},${ab},0.20)`);
 
       if (!skipUrl) {
         const params = new URLSearchParams();
@@ -1726,6 +2126,7 @@
         params.set("t", tStr.replace(":", ""));
         params.set("d", String(Math.round(state.durMin)));
         if (!state.compare03) params.set("cmp", "0");
+        if (state.mode !== "drive") params.set("mode", state.mode);
         history.replaceState(null, "", `?${params.toString()}`);
       }
 
@@ -1794,8 +2195,8 @@
           pinEl.classList.remove("loading");
         }
       }
-      // Drop stale async loads if the user already switched to another origin/city
-      if (state.originId !== reqOrigin || state.cityId !== reqCity) return;
+      // Drop stale async loads if the user already switched to another origin/city/mode
+      if (state.originId !== reqOrigin || state.cityId !== reqCity || state.mode !== "drive") return;
       glRenderer.setBbox(orig.bbox_wgs, manifest.grid_size);
       glRenderer.uploadRef(keyRef, imgRef);
       glRenderer.uploadPair(keyA, imgA, keyB, imgB);
@@ -2663,6 +3064,12 @@
       });
       document.getElementById("heroStory").classList.remove("dim");
       updateAreaCurveSvg();
+      if (window.MetroModule) window.MetroModule.syncOriginFromDrive(id, fly);
+      if (state.mode !== "drive") {
+        const orig = originsById[id];
+        if (orig && fly && map) map.panTo(wgsToGcj(orig.wgs[0], orig.wgs[1]), 450);
+        return;
+      }
       preloadOriginAll24(id);
       const grow = { raf: 0, started: false };
       originGrow = grow;
@@ -3570,6 +3977,54 @@
       if (map) await refreshScene(false);
     }
 
+    function setAppMode(mode, opts = {}) {
+      if (mode !== "drive" && mode !== "metro" && mode !== "walk") mode = "drive";
+      const prev = state.mode;
+      state.mode = mode;
+      document.body.setAttribute("data-mode", mode);
+      document.querySelectorAll("#modeSwitch .mode-btn").forEach(b => {
+        const on = b.dataset.mode === mode;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      if (mode === "metro") {
+        document.body.style.setProperty("--accent", "#38bdf8");
+        document.body.style.setProperty("--accent-soft", "rgba(56, 189, 248, 0.20)");
+      } else if (mode === "walk") {
+        document.body.style.setProperty("--accent", "#34d399");
+        document.body.style.setProperty("--accent-soft", "rgba(52, 211, 153, 0.20)");
+      } else if (prev !== "drive" && manifest) {
+        // 回到驾车模式：恢复按出发时刻计算的主题色与 KPI
+        refreshScene(false, true).catch(() => {});
+      }
+      if (prev === "drive" && mode !== "drive") {
+        try { stopBreath(); } catch {}
+        try { cancelOriginGrow(false, true); } catch {}
+        try { cancelTimeAnim(); } catch {}
+        try { closeOverlays(); } catch {}
+        try { if (tutState.active) endTutorial(true); } catch {}
+        if (map) { try { map.setZooms([8, 18]); } catch {} }
+      }
+      if (prev !== "drive" && mode === "drive") {
+        if (map) { try { map.setZooms([8, 15]); } catch {} }
+        if (glRenderer) glRenderer.draw();
+        const cur = originsById[state.originId];
+        if (cur && manifest) {
+          document.getElementById("cityNameText").textContent = manifest.city_name;
+          document.getElementById("originNameText").textContent = cur.name;
+        }
+        const meta = document.getElementById("originMeta");
+        if (meta) meta.hidden = true;
+      }
+      try {
+        const sp = new URLSearchParams(location.search);
+        if (mode === "drive") sp.delete("mode"); else sp.set("mode", mode);
+        const qs = sp.toString();
+        history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
+      } catch {}
+      if (window.MetroModule) window.MetroModule.onModeChange(mode, opts);
+    }
+
     async function init() {
       const idxResp = await fetch("./data/cities.json");
       citiesIndex = await idxResp.json();
@@ -3584,7 +4039,9 @@
       const sp = new URLSearchParams(location.search);
       const reqCity = (sp.get("city") && citiesById[sp.get("city")]) ? sp.get("city") : citiesIndex.default_city;
       const reqFrom = sp.get("from") || null;
-      const hasCustomUrl = sp.has("t") || sp.has("d") || sp.has("from");
+      const reqModeRaw = sp.get("mode");
+      const reqMode = (reqModeRaw === "metro" || reqModeRaw === "walk") ? reqModeRaw : "drive";
+      const hasCustomUrl = sp.has("t") || sp.has("d") || sp.has("from") || sp.has("mode");
       if (sp.get("t")) {
         const rawT = sp.get("t").replace(":", "").padEnd(4, "0");
         const h = parseInt(rawT.slice(0, 2), 10), m = parseInt(rawT.slice(2, 4), 10);
@@ -3596,6 +4053,11 @@
       }
       if (sp.get("cmp") === "0") state.compare03 = false;
 
+      document.querySelectorAll("#modeSwitch .mode-btn").forEach(b => {
+        b.onclick = () => setAppMode(b.dataset.mode);
+      });
+      setAppMode(reqMode, { initial: true });
+
       glRenderer = createWebGLOverlay(document.getElementById("glOverlay"));
       await loadCity(reqCity, reqFrom, false);
 
@@ -3603,6 +4065,7 @@
       updateDurFill();
       document.getElementById("btnOrigin").onclick = openDrawer;
       document.getElementById("btnAbout").onclick = openAbout;
+      document.querySelectorAll(".about-link-extra").forEach(b => { b.onclick = openAbout; });
       document.getElementById("btnCloseAbout").onclick = closeOverlays;
       document.getElementById("btnReplayTut").onclick = () => startTutorial(true);
       document.getElementById("scrim").onclick = () => {
@@ -3795,7 +4258,7 @@
       });
 
       const syncDraw = () => {
-        glRenderer.draw();
+        if (state.mode === "drive") glRenderer.draw();
         updateCurveTracker((((state.timeMin % 1440) + 1440) % 1440) / 60.0);
       };
       map.on("mapmove", syncDraw);
@@ -3829,11 +4292,1598 @@
         });
         map.add(originMarker);
         await refreshScene(false, true);
-        if (!hasCustomUrl && safeGetStorage(TUT_KEY) !== "done") {
+        if (window.MetroModule) window.MetroModule.afterMapReady();
+        if (state.mode === "drive" && !hasCustomUrl && safeGetStorage(TUT_KEY) !== "done") {
           setTimeout(() => showWelcomeCard(), 400);
         }
       });
     }
+
+    /* =====================================================================
+     * 地铁等时 / 10 分钟步行（与驾车模式共享同一个 AMap 实例）
+     * 数据仅在首次进入 metro / walk 时懒加载。
+     * ===================================================================== */
+    const MetroModule = (function () {
+      "use strict";
+
+      const DATA_BASE = "data/beijing_metro/";
+      // Global 31.25 m metric grid is derived from graph.patch at load time (see buildIndex)
+      let GRID_W = 1, GRID_H = 1, N_PIX = 1;
+      let GRID_LON0 = 0, GRID_LAT1 = 0, GRID_DLON = 1, GRID_DLAT = 1;
+      let gridEdgeBB = [0, 0, 1, 1];
+      let PATCH = null;       // Uint8Array(nStations * S * S), 0.1 min / step, 255 = unreachable
+      let PS = 128, PHALF = 64, PCELL = 31.25, PSTEP = 0.1, PCOS = 0.766;
+      let stMX = null, stMY = null, stGX = null, stGY = null;
+      let walkMin = null, walkTexBuf = null;
+      const TAU = Math.PI * 2;
+      const $ = sel => document.querySelector(sel);
+      const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+      const fmtInt = v => Math.round(v).toLocaleString("en-US");
+      const fmt1 = v => (Math.round(v * 10) / 10).toFixed(1);
+
+      /* ---- GCJ-02 -> WGS-84（逆变换，供地图点击使用） ---- */
+      const PI = Math.PI, A = 6378245.0, EE = 0.00669342162296594323;
+      function outOfChina2(lng, lat) {
+        return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+      }
+      function tLat(x, y) {
+        let r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+        r += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
+        r += (20 * Math.sin(y * PI) + 40 * Math.sin(y / 3 * PI)) * 2 / 3;
+        r += (160 * Math.sin(y / 12 * PI) + 320 * Math.sin(y * PI / 30)) * 2 / 3;
+        return r;
+      }
+      function tLng(x, y) {
+        let r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+        r += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
+        r += (20 * Math.sin(x * PI) + 40 * Math.sin(x / 3 * PI)) * 2 / 3;
+        r += (150 * Math.sin(x / 12 * PI) + 300 * Math.sin(x / 30 * PI)) * 2 / 3;
+        return r;
+      }
+      function gcj02ToWgs84(lng, lat) {
+        if (outOfChina2(lng, lat)) return [lng, lat];
+        let x = lng, y = lat;
+        for (let i = 0; i < 3; i++) {
+          const g = wgsToGcj(x, y);
+          x -= g[0] - lng;
+          y -= g[1] - lat;
+        }
+        return [x, y];
+      }
+
+      /* ---- 状态 ---- */
+      const MS = {
+        active: false,
+        view: "iso",             // iso | walk
+        maxMin: 45,
+        timeMin: 18 * 60,        // 0..1435, synced with drive mode state.timeMin
+        playing: false,
+        origin: null,            // {type,name,gcj,wgs,sid}
+        showMetro: true,
+        showCircles: false,
+        multiLine: false,
+        show1015: false,
+        statsOpen: window.innerWidth > 980,
+        rebuildPending: false,
+        projDirty: true,
+        mapReady: false,
+        walk10Pixels: 0,
+        kpiWalkKm2: null,
+        pendingDriveId: null,
+        glReady: false
+      };
+
+      // Official Beijing Metro weekday timetable profile per line:
+      // [firstMin, lastMin, peakHeadwaySec, offPeakHeadwaySec, nightHeadwaySec]
+      const METRO_TIMETABLE = {
+        "1号线/八通线": [300, 1405, 120, 240, 390],
+        "2号线":       [305, 1400, 120, 240, 390],
+        "3号线":       [315, 1395, 180, 330, 480],
+        "4号线/大兴线": [300, 1400, 120, 250, 420],
+        "5号线":       [300, 1395, 125, 255, 420],
+        "6号线":       [300, 1400, 130, 260, 420],
+        "7号线":       [310, 1395, 150, 280, 450],
+        "8号线":       [305, 1395, 145, 270, 450],
+        "9号线":       [310, 1395, 150, 285, 450],
+        "10号线":      [300, 1405, 120, 240, 390],
+        "11号线":      [330, 1350, 270, 420, 540],
+        "12号线":      [315, 1395, 180, 330, 480],
+        "13号线":      [305, 1390, 150, 300, 480],
+        "14号线":      [310, 1390, 150, 290, 450],
+        "15号线":      [315, 1380, 180, 340, 510],
+        "16号线":      [315, 1380, 180, 330, 480],
+        "17号线":      [315, 1380, 180, 330, 480],
+        "18号线":      [320, 1370, 210, 360, 510],
+        "19号线":      [320, 1395, 180, 330, 480],
+        "房山线":      [315, 1360, 180, 360, 540],
+        "昌平线":      [315, 1365, 180, 360, 540],
+        "亦庄线":      [320, 1365, 210, 360, 540],
+        "燕房线":      [325, 1345, 270, 450, 600],
+        "S1线":        [325, 1345, 270, 420, 570],
+        "首都机场线":  [360, 1365, 480, 540, 600],
+        "大兴机场线":  [360, 1360, 480, 540, 600],
+        "西郊线":      [330, 1290, 360, 480, 600],
+        "亦庄T1线":    [335, 1290, 360, 480, 600]
+      };
+      const DEFAULT_TT = [315, 1380, 180, 330, 480];
+
+      function lineStatusAt(lineName, tMin) {
+        const tt = METRO_TIMETABLE[lineName] || DEFAULT_TT;
+        const m = ((tMin % 1440) + 1440) % 1440;
+        if (m < tt[0] || m > tt[1]) return { open: false, waitSec: Infinity };
+        const h = m / 60.0;
+        let hw;
+        if ((h >= 7.2 && h <= 9.2) || (h >= 17.3 && h <= 19.5)) hw = tt[2];
+        else if (h >= 21.0 || h < 6.0) hw = tt[4];
+        else hw = tt[3];
+        return { open: true, waitSec: hw * 0.5 };
+      }
+
+      function metroCrowdAt(tMin) {
+        const h = (((tMin % 1440) + 1440) % 1440) / 60.0;
+        // Returns { boardingSec, transferWalkMult, rushVisual }
+        if (h >= 7.25 && h <= 9.15) return { boardingSec: 255, transferWalkMult: 1.18, rushVisual: 0.72 };
+        if (h >= 17.4 && h <= 19.4) return { boardingSec: 215, transferWalkMult: 1.14, rushVisual: 0.55 };
+        if (h >= 21.0 || h < 6.0)  return { boardingSec: 150, transferWalkMult: 1.00, rushVisual: 0.0 };
+        return { boardingSec: 165, transferWalkMult: 1.00, rushVisual: 0.15 };
+      }
+
+      let glTexBuf = null;
+      let metroPlayRaf = null, metroPlayLastTs = 0;
+
+      let graph = null;
+      let loadPromise = null;
+      let mapHooked = false;
+
+      let st0Arr, w0Arr, st1Arr, w1Arr, l10Arr;
+      let states = [], stateKey = new Map(), stationStates = [], adj = [];
+      let iso = null;
+      let timeGrid = null;
+
+      let offCanvas = null, offCtx = null, offImage = null;
+      let gridRect = null, screenLines = null, screenTracks = null, screenStations = null, screenEntrances = null;
+      let circleRadius = 24, pixelAreaKm2 = 0.0189, proj = null;
+      let canvas = null, ctx = null, dpr = 1, cssW = 0, cssH = 0;
+      let smoothTmp = null;
+
+      const ISO_BANDS = [
+        { max: 15,  r: 103, g: 232, b: 249, a: 0.60, er: 156, eg: 246, eb: 255 },
+        { max: 30,  r: 56,  g: 189, b: 248, a: 0.54, er: 118, eg: 214, eb: 255 },
+        { max: 45,  r: 129, g: 140, b: 248, a: 0.48, er: 172, eg: 178, eb: 255 },
+        { max: 60,  r: 232, g: 121, b: 249, a: 0.42, er: 244, eg: 164, eb: 255 },
+        { max: 1e9, r: 251, g: 113, b: 133, a: 0.38, er: 255, eg: 156, eb: 168 }
+      ];
+      const WALK_BANDS = [
+        { max: 5,  r: 16,  g: 185, b: 129, a: 0.72, er: 120, eg: 255, eb: 212 },
+        { max: 10, r: 14,  g: 165, b: 233, a: 0.58, er: 140, eg: 224, eb: 255 },
+        { max: 15, r: 245, g: 158, b: 11,  a: 0.34, er: 255, eg: 214, eb: 128 }
+      ];
+      const MULTI_COLORS = [
+        null,
+        { r: 56,  g: 189, b: 248, a: 0.50, er: 150, eg: 224, eb: 255 },
+        { r: 167, g: 139, b: 250, a: 0.55, er: 206, eg: 188, eb: 255 },
+        { r: 251, g: 191, b: 36,  a: 0.60, er: 255, eg: 224, eb: 150 },
+        { r: 244, g: 114, b: 182, a: 0.66, er: 255, eg: 170, eb: 222 }
+      ];
+      const EDGE_ALPHA = 205;   // 柔化后的分档描边透明度（原 236）
+
+      /* ================= 数据加载与索引 ================= */
+      function ensureData() {
+        if (loadPromise) return loadPromise;
+        loadPromise = Promise.all([
+          fetch(DATA_BASE + "metro_graph.json").then(r => {
+            if (!r.ok) throw new Error("metro_graph.json " + r.status);
+            return r.json();
+          }),
+          fetch(DATA_BASE + "station_patches.bin.gz").then(async r => {
+            if (!r.ok) throw new Error("station_patches.bin.gz " + r.status);
+            if (typeof DecompressionStream === "undefined") throw new Error("DecompressionStream unsupported");
+            const ds = r.body.pipeThrough(new DecompressionStream("gzip"));
+            return new Response(ds).arrayBuffer();
+          })
+        ]).then(res => {
+          graph = res[0];
+          buildIndex(new Uint8Array(res[1]));
+        }).catch(err => {
+          console.error("[metro] data load failed", err);
+          showToast("地铁数据加载失败，请通过本地静态服务器打开页面");
+          throw err;
+        });
+        return loadPromise;
+      }
+
+      function buildIndex(patchBuf) {
+        let i, s, ln, k, o;
+
+        // ---- Per-station 4km x 4km / 31.25 m walk patches -> global metric grid ----
+        const pc = graph.patch;
+        PS = pc.size; PHALF = PS / 2; PSTEP = pc.step_min; PCOS = pc.cos_lat;
+        PCELL = (2 * pc.half_m) / PS;
+        PATCH = patchBuf;
+        GRID_DLON = PCELL / (PCOS * 111320);
+        GRID_DLAT = PCELL / 111320;
+        // Global extent = union of every station's 4 km x 4 km patch, not the legacy
+        // 512x448 urban bbox — otherwise outlying stations (大兴机场/燕山/房山) get clipped.
+        const halfLon = pc.half_m / (PCOS * 111320);
+        const halfLat = pc.half_m / 111320;
+        let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+        for (s = 0; s < graph.stations.length; s++) {
+          const w = graph.stations[s].wgs;
+          if (w[0] < minLon) minLon = w[0];
+          if (w[0] > maxLon) maxLon = w[0];
+          if (w[1] < minLat) minLat = w[1];
+          if (w[1] > maxLat) maxLat = w[1];
+        }
+        GRID_LON0 = minLon - halfLon;
+        GRID_LAT1 = maxLat + halfLat;
+        GRID_W = Math.round((maxLon + halfLon - GRID_LON0) / GRID_DLON) + 1;
+        GRID_H = Math.round((GRID_LAT1 - (minLat - halfLat)) / GRID_DLAT) + 1;
+        N_PIX = GRID_W * GRID_H;
+        gridEdgeBB = [
+          GRID_LON0 - GRID_DLON / 2,
+          GRID_LAT1 - (GRID_H - 1) * GRID_DLAT - GRID_DLAT / 2,
+          GRID_LON0 + (GRID_W - 1) * GRID_DLON + GRID_DLON / 2,
+          GRID_LAT1 + GRID_DLAT / 2
+        ];
+        glTexBuf = new Uint8Array(N_PIX);
+        walkTexBuf = new Uint8Array(N_PIX);
+        walkMin = new Uint8Array(N_PIX);
+        timeGrid = new Float32Array(N_PIX);
+        pixelAreaKm2 = (PCELL / 1000) * (PCELL / 1000);
+
+        const nSt = graph.stations.length;
+        stMX = new Float64Array(nSt); stMY = new Float64Array(nSt);
+        stGX = new Int32Array(nSt); stGY = new Int32Array(nSt);
+        for (s = 0; s < nSt; s++) {
+          const w = graph.stations[s].wgs;
+          stMX[s] = w[0] * PCOS * 111320;
+          stMY[s] = w[1] * 111320;
+          stGX[s] = Math.round((w[0] - GRID_LON0) / GRID_DLON);
+          stGY[s] = Math.round((GRID_LAT1 - w[1]) / GRID_DLAT);
+        }
+
+        // Static 10-min walkshed (min walk time over all station patches), computed once
+        walkMin.fill(255);
+        const PS2 = PS * PS;
+        for (s = 0; s < nSt; s++) {
+          const base = s * PS2, gx0 = stGX[s] - PHALF, gy0 = stGY[s] - PHALF;
+          for (let j = 0; j < PS; j++) {
+            const gy = gy0 + j;
+            if (gy < 0 || gy >= GRID_H) continue;
+            const rowBase = gy * GRID_W;
+            for (let ii = 0; ii < PS; ii++) {
+              const gx = gx0 + ii;
+              if (gx < 0 || gx >= GRID_W) continue;
+              const v = PATCH[base + j * PS + ii];
+              if (v === 255) continue;
+              const idx = rowBase + gx;
+              if (v < walkMin[idx]) walkMin[idx] = v;
+            }
+          }
+        }
+        let w10 = 0;
+        for (i = 0; i < N_PIX; i++) {
+          const v = walkMin[i];
+          if (v === 255) { walkTexBuf[i] = 255; continue; }
+          if (v <= 100) w10++;
+          const q = Math.round(v * 1.5);     // 0.1 min -> 6 s -> 4 s steps
+          walkTexBuf[i] = q > 250 ? 255 : q;
+        }
+        MS.walk10Pixels = w10;
+        l10Arr = null; // lazily built for 多线红利
+
+        states = [];
+        stationStates = [];
+        stateKey = new Map();
+        for (s = 0; s < graph.stations.length; s++) {
+          const arr = [];
+          const station = graph.stations[s];
+          for (i = 0; i < station.lines.length; i++) {
+            ln = station.lines[i];
+            k = s + "|" + ln;
+            if (stateKey.has(k)) { arr.push(stateKey.get(k)); continue; }
+            stateKey.set(k, states.length);
+            arr.push(states.length);
+            states.push({ sid: s, line: ln });
+          }
+          stationStates.push(arr);
+        }
+        adj = new Array(states.length);
+        for (i = 0; i < adj.length; i++) adj[i] = [];
+
+        for (i = 0; i < graph.edges.length; i++) {
+          const e = graph.edges[i];
+          const a = stateKey.get(e[0] + "|" + e[2]);
+          const b = stateKey.get(e[1] + "|" + e[2]);
+          if (a === undefined || b === undefined) continue;
+          adj[a].push([b, e[3]]);
+        }
+        for (i = 0; i < graph.transfers.length; i++) {
+          const e = graph.transfers[i];
+          const a = stateKey.get(e[0] + "|" + e[1]);
+          const b = stateKey.get(e[0] + "|" + e[2]);
+          if (a === undefined || b === undefined) continue;
+          adj[a].push([b, e[3]]);
+        }
+
+        offCanvas = document.createElement("canvas");
+        offCanvas.width = GRID_W;
+        offCanvas.height = GRID_H;
+        offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
+        offImage = offCtx.createImageData(GRID_W, GRID_H);
+
+        buildStatsCard();
+        updateAboutText();
+
+        // 起点：优先沿用驾车模式当前地标
+        let lm = graph.landmarks[0];
+        const wantId = MS.pendingDriveId || state.originId;
+        for (i = 0; i < graph.landmarks.length; i++) {
+          if (graph.landmarks[i].id === wantId) { lm = graph.landmarks[i]; break; }
+          if (!MS.pendingDriveId && graph.landmarks[i].id === "guomao") lm = graph.landmarks[i];
+        }
+        MS.pendingDriveId = null;
+        setOriginLandmark(lm, true);
+
+        syncChips();
+        syncStatsUI();
+        updateLegend();
+        MS.rebuildPending = true;
+        MS.projDirty = true;
+        if (MS.active) MS.mapReady && focusBeijing();
+      }
+
+      function updateAboutText() {
+        const p = $("#aboutMetroP");
+        if (!p || !graph) return;
+        let ent = 0;
+        graph.stations.forEach(st => { ent += st.n_ent || 0; });
+        p.innerHTML = "「地铁等时」与「10 分钟步行」基于 OpenStreetMap 真实步行路网与运营轨交数据（覆盖 <b>" +
+          graph.lines.length + "</b> 条运营轨交线路与 <b>" + fmtInt(ent) + "</b> 个真实出入口）。" +
+          "地铁按门到门计算：步行到站 + 候车 + 乘车 + 换乘 + 出站步行；步行覆盖为沿真实路网的 10 分钟可达范围，而非 800m 直线圆。" +
+          "数据：© OpenStreetMap contributors (ODbL)。";
+        p.hidden = false;
+      }
+
+      /* ================= Dijkstra (24h Timetable-Aware) ================= */
+      function dijkstra(entries, tMin) {
+        const useT = typeof tMin === "number" ? tMin : MS.timeMin;
+        const crowd = metroCrowdAt(useT);
+        const n = states.length;
+        const dist = new Float64Array(n).fill(Infinity);
+        const prev = new Int32Array(n).fill(-1);
+        const hD = [], hS = [];
+
+        // Precompute line open status & headway wait at tMin
+        const lineCache = new Map();
+        function getLS(ln) {
+          let v = lineCache.get(ln);
+          if (!v) { v = lineStatusAt(ln, useT); lineCache.set(ln, v); }
+          return v;
+        }
+
+        function push(s, d) {
+          hD.push(d); hS.push(s);
+          let i = hD.length - 1;
+          while (i > 0) {
+            const p = (i - 1) >> 1;
+            if (hD[p] <= hD[i]) break;
+            const td = hD[p]; hD[p] = hD[i]; hD[i] = td;
+            const ts = hS[p]; hS[p] = hS[i]; hS[i] = ts;
+            i = p;
+          }
+        }
+        function pop() {
+          const topD = hD[0], topS = hS[0];
+          const lastD = hD.pop(), lastS = hS.pop();
+          if (hD.length) {
+            hD[0] = lastD; hS[0] = lastS;
+            let i = 0;
+            const len = hD.length;
+            for (;;) {
+              let l = i * 2 + 1, r = l + 1, small = i;
+              if (l < len && hD[l] < hD[small]) small = l;
+              if (r < len && hD[r] < hD[small]) small = r;
+              if (small === i) break;
+              const td = hD[i]; hD[i] = hD[small]; hD[small] = td;
+              const ts = hS[i]; hS[i] = hS[small]; hS[small] = ts;
+              i = small;
+            }
+          }
+          return [topD, topS];
+        }
+
+        const baseBoarding = graph.params.boarding_sec || 210;
+        let openLines = 0;
+        for (let i = 0; i < entries.length; i++) {
+          const en = entries[i];
+          if (!isFinite(en.distSec)) continue;
+          const ls = getLS(states[en.state].line);
+          if (!ls.open) continue;
+          openLines++;
+          // Replace static boarding with time-aware boarding + real headway wait
+          const dSec = (en.distSec - baseBoarding) + crowd.boardingSec + ls.waitSec;
+          if (dSec < dist[en.state]) {
+            dist[en.state] = dSec;
+            prev[en.state] = -1;
+            push(en.state, dSec);
+          }
+        }
+
+        while (hD.length) {
+          const cur = pop();
+          const curD = cur[0], curS = cur[1];
+          if (curD > dist[curS]) continue;
+          const curLine = states[curS].line;
+          const list = adj[curS];
+          for (let i = 0; i < list.length; i++) {
+            const to = list[i][0];
+            let w = list[i][1];
+            const toLine = states[to].line;
+            if (toLine !== curLine) {
+              const lsTo = getLS(toLine);
+              if (!lsTo.open) continue;
+              // Base transfer includes ~120s avg wait; adjust by real headway wait & peak crowd walk
+              const walkPart = Math.max(75, w - 120) * crowd.transferWalkMult;
+              w = walkPart + lsTo.waitSec;
+            }
+            const nd = curD + w;
+            if (nd < dist[to]) {
+              dist[to] = nd;
+              prev[to] = curS;
+              push(to, nd);
+            }
+          }
+        }
+
+        const params = graph.params;
+        const T = new Float32Array(graph.stations.length).fill(Infinity);
+        const best = new Int32Array(graph.stations.length).fill(-1);
+        for (let s = 0; s < stationStates.length; s++) {
+          const arr = stationStates[s];
+          let bd = Infinity, bs = -1;
+          for (let i = 0; i < arr.length; i++) {
+            if (dist[arr[i]] < bd) { bd = dist[arr[i]]; bs = arr[i]; }
+          }
+          if (bs >= 0 && isFinite(bd)) {
+            T[s] = (bd + params.egress_sec) / 60;
+            best[s] = bs;
+          }
+        }
+        return { T, prev, best, entries, openLines };
+      }
+
+      /* ================= 起点（逐站 4km×4km 局部步行场反查） ================= */
+      // Returns walk entries [{sid, w(min)}] sorted by w for ALL stations whose patch covers (lon,lat)
+      function patchLookup(lngWgs, latWgs) {
+        const out = [];
+        if (!PATCH || !stMX) return out;
+        const mx = lngWgs * PCOS * 111320, my = latWgs * 111320;
+        const half = PHALF * PCELL, PS2 = PS * PS;
+        for (let s = 0; s < stMX.length; s++) {
+          const dx = mx - stMX[s], dy = my - stMY[s];
+          if (dx <= -half || dx >= half || dy <= -half || dy >= half) continue;
+          const i = Math.floor((dx + half) / PCELL);
+          const j = Math.floor((half - dy) / PCELL);
+          const v = PATCH[s * PS2 + j * PS + i];
+          if (v === 255) continue;
+          out.push({ sid: s, w: v * PSTEP });
+        }
+        out.sort((a, b) => a.w - b.w);
+        return out;
+      }
+
+      function entriesFromGrid(list) {
+        const boarding = graph.params.boarding_sec;
+        const out = [];
+        if (!list) return out;
+        const n = Math.min(list.length, 16);
+        for (let k = 0; k < n; k++) {
+          const ss = stationStates[list[k].sid];
+          for (let i = 0; i < ss.length; i++) out.push({ state: ss[i], distSec: list[k].w * 60 + boarding });
+        }
+        return out;
+      }
+
+      function entriesFromStation(sid) {
+        const boarding = graph.params.boarding_sec;
+        return stationStates[sid].map(st => ({ state: st, distSec: boarding }));
+      }
+
+      function nearestStation(wgs) {
+        const list = patchLookup(wgs[0], wgs[1]);
+        if (!list.length) return { w: Infinity, sid: -1 };
+        return { w: list[0].w, sid: list[0].sid };
+      }
+
+      const LANDMARK_STATION_MAP = {
+        zgc: "中关村", xeqi: "西二旗", wangjing: "望京", wdk: "五道口",
+        shangdi: "上地", jxxq: "酒仙桥", ftkjy: "丰台科技园", yizhuang: "亦庄桥",
+        guomao: "国贸", xidan: "西单", jrj: "复兴门", slt: "团结湖",
+        lize: "丽泽商务区", oly: "奥林匹克公园", wfj: "王府井",
+        hlg: "回龙观", tty: "天通苑", tongzhou: "通州北苑",
+        changping: "昌平", shunyi: "顺义", daxing: "黄村西大街",
+        liangxiang: "良乡大学城西", shahe: "沙河", gucheng: "古城",
+        t3: "首都机场3号航站楼", pkx: "大兴机场",
+        bjs: "北京南站", bjw: "北京西站", bjz: "北京站", bjcy: "朝阳"
+      };
+
+      function computeIsochrone() {
+        if (!MS.origin) { iso = null; return; }
+        let entries;
+        if (MS.origin.type === "station" && MS.origin.sid >= 0) entries = entriesFromStation(MS.origin.sid);
+        else entries = entriesFromGrid(patchLookup(MS.origin.wgs[0], MS.origin.wgs[1]));
+        if (!entries.length) { iso = null; return false; }
+        iso = dijkstra(entries);
+        // Walking out directly from the origin station shouldn't pay boarding+headway+egress penalty
+        if (MS.origin.type === "station" && MS.origin.sid >= 0) {
+          iso.T[MS.origin.sid] = 0;
+        }
+        return true;
+      }
+
+      function setPillName(name) {
+        const c = $("#cityNameText"), o = $("#originNameText");
+        if (c) c.textContent = (manifest && manifest.city_name) || "北京";
+        if (o) o.textContent = name;
+      }
+
+      function setOriginLandmark(lm, silent) {
+        const stName = LANDMARK_STATION_MAP[lm.id];
+        const matched = stName ? graph.stations.find(s => s.name === stName) : null;
+        if (matched) {
+          MS.origin = {
+            type: "station",
+            name: lm.name,
+            gcj: matched.gcj.slice(),
+            wgs: matched.wgs.slice(),
+            sid: matched.id
+          };
+        } else {
+          MS.origin = {
+            type: "landmark",
+            name: lm.name,
+            gcj: lm.gcj.slice(),
+            wgs: lm.wgs.slice(),
+            sid: -1
+          };
+        }
+        setPillName(lm.name);
+        afterOriginChange(silent);
+      }
+
+      function setOriginStation(sid) {
+        const s = graph.stations[sid];
+        MS.origin = {
+          type: "station",
+          name: s.name + "站",
+          gcj: s.gcj.slice(),
+          wgs: s.wgs.slice(),
+          sid
+        };
+        setPillName(MS.origin.name);
+        afterOriginChange(false);
+      }
+
+      function setOriginPoint(lngWgs, latWgs, gcjLng, gcjLat) {
+        const list = patchLookup(lngWgs, latWgs);
+        const entries = entriesFromGrid(list);
+        if (!entries.length) {
+          showToast("这里附近没有可步行到达的地铁站，换个位置试试");
+          return;
+        }
+        let nearSid = list[0].sid, nearW = list[0].w;
+        MS.origin = {
+          type: "point",
+          name: "地图位置",
+          gcj: [gcjLng, gcjLat],
+          wgs: [lngWgs, latWgs],
+          sid: -1,
+          nearSid,
+          nearW
+        };
+        setPillName("地图选点");
+        afterOriginChange(false);
+      }
+
+      function afterOriginChange(silent) {
+        computeIsochrone();
+        updateOriginMeta();
+        drawMetroAreaCurve();
+        MS.rebuildPending = true;
+        updateLegend();
+        if (!silent) hideTooltip();
+      }
+
+      function updateOriginMeta() {
+        const el = $("#originMeta");
+        const o = MS.origin;
+        if (!el) return;
+        if (!o) { el.textContent = "请选择起点"; el.hidden = false; return; }
+        let html = "";
+        const near = nearestStation(o.wgs);
+        if (o.type === "station") {
+          html = "起点：<b>" + o.name + "</b> · 直接进站";
+        } else if (near.sid >= 0 && isFinite(near.w)) {
+          html = "起点：<b>" + o.name + "</b> · 步行 " + fmt1(near.w) + " 分钟至 " + graph.stations[near.sid].name + "站";
+        } else {
+          html = "起点：<b>" + o.name + "</b> · 附近无可达地铁站";
+        }
+        el.innerHTML = html;
+        el.hidden = false;
+      }
+
+      /* ================= 网格图像 ================= */
+      function isoBandIndex(t) {
+        if (t <= 15) return 0;
+        if (t <= 30) return 1;
+        if (t <= 45) return 2;
+        if (t <= 60) return 3;
+        return 4;
+      }
+
+      function rebuildGridImage() {
+        if (!offCtx) return;
+        const d = offImage.data;
+        const maxMin = MS.maxMin;
+        let p, i, row, col, t, b, edge, tn;
+
+        if (MS.view === "iso") {
+          if (!iso) {
+            d.fill(0);
+            offCtx.putImageData(offImage, 0, 0);
+            updateKpiIso(0);
+            return;
+          }
+          const T = iso.T;
+          let areaCount = 0;
+          const LIM = 75;               // global compose limit (slider max); slider only changes the GPU uniform
+          timeGrid.fill(Infinity);
+          glTexBuf.fill(255);
+          const PS2 = PS * PS;
+          for (let s = 0; s < T.length; s++) {
+            const Ts = T[s];
+            if (!(Ts < LIM)) continue;
+            const base = s * PS2, gx0 = stGX[s] - PHALF, gy0 = stGY[s] - PHALF;
+            for (let j = 0; j < PS; j++) {
+              const gy = gy0 + j;
+              if (gy < 0 || gy >= GRID_H) continue;
+              const rowBase = gy * GRID_W, pb = base + j * PS;
+              for (let ii = 0; ii < PS; ii++) {
+                const v = PATCH[pb + ii];
+                if (v === 255) continue;
+                const gx = gx0 + ii;
+                if (gx < 0 || gx >= GRID_W) continue;
+                const tt = Ts + v * PSTEP;
+                if (tt > LIM) continue;
+                const idx = rowBase + gx;
+                if (tt < timeGrid[idx]) timeGrid[idx] = tt;
+              }
+            }
+          }
+          for (p = 0; p < N_PIX; p++) {
+            t = timeGrid[p];
+            if (t === Infinity) continue;
+            if (t <= maxMin) areaCount++;
+            const q = Math.round((t * 60.0) / 18.0);
+            glTexBuf[p] = q > 250 ? 255 : q;
+          }
+          if (glRenderer && graph) {
+            const crowd = metroCrowdAt(MS.timeMin);
+            glRenderer.uploadRawField(gridEdgeBB, GRID_W, GRID_H, glTexBuf, 18.0, 1.0, maxMin * 60.0, crowd.rushVisual);
+          }
+          updateKpiIso(areaCount);
+          return;
+        }
+
+        // ---------- 步行覆盖 ----------
+        if (MS.multiLine) {
+          if (!l10Arr) buildL10();
+          if (glRenderer) glRenderer.clear();
+          for (row = 0; row < GRID_H; row++) {
+            for (col = 0; col < GRID_W; col++) {
+              p = row * GRID_W + col;
+              i = p * 4;
+              b = l10Arr[p];
+              if (b === 0) { d[i + 3] = 0; continue; }
+              const mc = MULTI_COLORS[b];
+              edge = false;
+              if (col > 0 && l10Arr[p - 1] !== b) edge = true;
+              if (!edge && col < GRID_W - 1 && l10Arr[p + 1] !== b) edge = true;
+              if (!edge && row > 0 && l10Arr[p - GRID_W] !== b) edge = true;
+              if (!edge && row < GRID_H - 1 && l10Arr[p + GRID_W] !== b) edge = true;
+              if (edge) {
+                d[i] = mc.er; d[i + 1] = mc.eg; d[i + 2] = mc.eb; d[i + 3] = EDGE_ALPHA;
+              } else {
+                d[i] = mc.r; d[i + 1] = mc.g; d[i + 2] = mc.b;
+                d[i + 3] = Math.round(mc.a * 255);
+              }
+            }
+          }
+          offCtx.putImageData(offImage, 0, 0);
+        } else {
+          // Static per-station-patch walk field (31.25 m) -> unified WebGL fluid shader (4 s / step)
+          if (glRenderer && graph) {
+            glRenderer.uploadRawField(gridEdgeBB, GRID_W, GRID_H, walkTexBuf, 4.0, 2.0, (MS.show1015 ? 15 : 10) * 60.0, 0.0);
+          }
+        }
+        updateKpiWalk(MS.walk10Pixels);
+      }
+
+      function buildL10() {
+        // number of distinct metro lines reachable within 10 min walk, per 31 m pixel
+        const lineIdx = new Map();
+        graph.lines.forEach((l, k) => lineIdx.set(l.name, k));
+        const mask = new Uint32Array(N_PIX);
+        const PS2 = PS * PS;
+        for (let s = 0; s < graph.stations.length; s++) {
+          let sm = 0;
+          graph.stations[s].lines.forEach(n => { const k = lineIdx.get(n); if (k !== undefined) sm |= (1 << k); });
+          const base = s * PS2, gx0 = stGX[s] - PHALF, gy0 = stGY[s] - PHALF;
+          for (let j = 0; j < PS; j++) {
+            const gy = gy0 + j;
+            if (gy < 0 || gy >= GRID_H) continue;
+            for (let ii = 0; ii < PS; ii++) {
+              const v = PATCH[base + j * PS + ii];
+              if (v > 100) continue;
+              const gx = gx0 + ii;
+              if (gx < 0 || gx >= GRID_W) continue;
+              mask[gy * GRID_W + gx] |= sm;
+            }
+          }
+        }
+        l10Arr = new Uint8Array(N_PIX);
+        for (let p = 0; p < N_PIX; p++) {
+          let m = mask[p];
+          if (!m) continue;
+          let c = 0;
+          while (m) { m &= m - 1; c++; }
+          l10Arr[p] = c > 4 ? 4 : c;
+        }
+      }
+
+      function smoothTimeField() {
+        if (!smoothTmp) smoothTmp = new Float32Array(N_PIX);
+        let row, col, p, t0, t1, t2, sum, w;
+        for (row = 0; row < GRID_H; row++) {
+          for (col = 0; col < GRID_W; col++) {
+            p = row * GRID_W + col;
+            t0 = timeGrid[p];
+            if (!isFinite(t0)) { smoothTmp[p] = t0; continue; }
+            sum = t0 * 2; w = 2;
+            if (col > 0) { t1 = timeGrid[p - 1]; if (t1 < Infinity) { sum += t1; w++; } }
+            if (col < GRID_W - 1) { t2 = timeGrid[p + 1]; if (t2 < Infinity) { sum += t2; w++; } }
+            smoothTmp[p] = sum / w;
+          }
+        }
+        for (row = 0; row < GRID_H; row++) {
+          for (col = 0; col < GRID_W; col++) {
+            p = row * GRID_W + col;
+            t0 = smoothTmp[p];
+            if (!isFinite(t0)) { timeGrid[p] = t0; continue; }
+            sum = t0 * 2; w = 2;
+            if (row > 0) { t1 = smoothTmp[p - GRID_W]; if (t1 < Infinity) { sum += t1; w++; } }
+            if (row < GRID_H - 1) { t2 = smoothTmp[p + GRID_W]; if (t2 < Infinity) { sum += t2; w++; } }
+            timeGrid[p] = sum / w;
+          }
+        }
+      }
+
+      function updateKpiIso(areaPixels) {
+        if (!iso) {
+          $("#kpiArea").textContent = "—";
+          $("#kpiStations").textContent = "—";
+          return;
+        }
+        $("#kpiArea").textContent = fmtInt(areaPixels * pixelAreaKm2);
+        let reach = 0;
+        const T = iso.T;
+        for (let s = 0; s < T.length; s++) if (T[s] <= MS.maxMin) reach++;
+        $("#kpiStations").textContent = String(reach);
+      }
+
+      function updateKpiWalk(areaPixels) {
+        const areaEl = $("#kpiWalkArea");
+        if (!areaEl) return;
+        if (MS.kpiWalkKm2 != null) areaEl.textContent = fmtInt(MS.kpiWalkKm2);
+        else areaEl.textContent = fmtInt(areaPixels * pixelAreaKm2);
+      }
+
+      /* ================= 投影与绘制 ================= */
+      function merc(lng, lat) {
+        const x = (lng + 180) / 360;
+        const s = Math.sin(lat * PI / 180);
+        const y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * PI);
+        return [x, y];
+      }
+      function toScreen(lng, lat) {
+        if (!proj) return [0, 0];
+        const m = merc(lng, lat);
+        return [proj.ox + m[0] * proj.kx, proj.oy + m[1] * proj.ky];
+      }
+
+      function updateProj() {
+        if (!map || !MS.mapReady) return;
+        try {
+          const c = map.getCenter();
+          const p0 = map.lngLatToContainer([c.lng, c.lat]);
+          const p1 = map.lngLatToContainer([c.lng + 0.05, c.lat]);
+          const p2 = map.lngLatToContainer([c.lng, c.lat + 0.05]);
+          if (!p0 || !p1 || !p2) return;
+          const m0 = merc(c.lng, c.lat);
+          const m1 = merc(c.lng + 0.05, c.lat);
+          const m2 = merc(c.lng, c.lat + 0.05);
+          const kx = (p1.x - p0.x) / (m1[0] - m0[0]);
+          const ky = (p2.y - p0.y) / (m2[1] - m0[1]);
+          if (!isFinite(kx) || !isFinite(ky) || Math.abs(kx) < 1e-6 || Math.abs(ky) < 1e-6) return;
+          proj = { ox: p0.x - m0[0] * kx, oy: p0.y - m0[1] * ky, kx, ky };
+          projectGeometry(c);
+        } catch (e) { /* 地图尚未就绪 */ }
+      }
+
+      function projectGeometry(center) {
+        if (!graph || !proj) return;
+        let i, j, k;
+        screenLines = [];
+        screenTracks = [];
+        for (i = 0; i < graph.lines.length; i++) {
+          const ln = graph.lines[i];
+          const pts = ln.coords_gcj;
+          const arr = new Array(pts.length);
+          for (j = 0; j < pts.length; j++) arr[j] = toScreen(pts[j][0], pts[j][1]);
+          screenLines.push(arr);
+
+          if (ln.tracks && ln.tracks.length) {
+            const trs = new Array(ln.tracks.length);
+            for (j = 0; j < ln.tracks.length; j++) {
+              const tpts = ln.tracks[j].c;
+              const tarr = new Array(tpts.length);
+              for (k = 0; k < tpts.length; k++) tarr[k] = toScreen(tpts[k][0], tpts[k][1]);
+              trs[j] = { s: ln.tracks[j].s, pts: tarr };
+            }
+            screenTracks.push(trs);
+          } else {
+            screenTracks.push(null);
+          }
+        }
+        screenStations = new Array(graph.stations.length);
+        for (i = 0; i < graph.stations.length; i++) {
+          const g = graph.stations[i].gcj;
+          screenStations[i] = toScreen(g[0], g[1]);
+        }
+        if (graph.entrances && graph.entrances.length) {
+          screenEntrances = new Array(graph.entrances.length);
+          for (i = 0; i < graph.entrances.length; i++) {
+            const en = graph.entrances[i];
+            const sp = toScreen(en[0], en[1]);
+            screenEntrances[i] = [sp[0], sp[1], en[2], en[3]];
+          }
+        } else {
+          screenEntrances = null;
+        }
+        const bb = gridEdgeBB;
+        const nwG = wgsToGcj(bb[0], bb[3]);
+        const seG = wgsToGcj(bb[2], bb[1]);
+        const nw = toScreen(nwG[0], nwG[1]);
+        const se = toScreen(seG[0], seG[1]);
+        gridRect = [nw[0], nw[1], se[0] - nw[0], se[1] - nw[1]];
+
+        const dLon = 800 / (111320 * Math.cos(center.lat * PI / 180));
+        const rp = toScreen(center.lng + dLon, center.lat);
+        const rp0 = toScreen(center.lng, center.lat);
+        circleRadius = Math.abs(rp[0] - rp0[0]);
+      }
+
+      function resizeCanvas() {
+        const w = window.innerWidth, h = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (w === cssW && h === cssH && canvas.width === Math.round(w * dpr)) return;
+        cssW = w; cssH = h;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+        MS.projDirty = true;
+      }
+
+      function draw(ts) {
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        // Only draw 2D offCanvas for discrete multi-line walk view; iso & standard walk render via GPU WebGL #glOverlay!
+        if (MS.view === "walk" && MS.multiLine && gridRect) {
+          const gr = gridRect;
+          if (gr[2] > 0 && gr[3] > 0 && gr[0] < cssW && gr[1] < cssH && gr[0] + gr[2] > 0 && gr[1] + gr[3] > 0) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(offCanvas, gr[0], gr[1], gr[2], gr[3]);
+          }
+        }
+
+        if (MS.showMetro) drawMetro();
+        if (MS.view === "walk" && MS.showCircles) drawCircles();
+        if (MS.view === "iso" && MS.origin && proj) drawPin(ts);
+      }
+
+      function drawMetro() {
+        if (!screenLines) return;
+        let i, j, k;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        function tracePoly(pts) {
+          if (!pts || pts.length < 2) return;
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let q = 1; q < pts.length; q++) ctx.lineTo(pts[q][0], pts[q][1]);
+        }
+
+        if (MS.view === "iso" && iso) {
+          const T = iso.T, maxMin = MS.maxMin;
+          function segReachable(ln, segIdx, ptIdx) {
+            const c = ln.tracks[segIdx].c;
+            const lon = (c[ptIdx][0] + c[ptIdx + 1][0]) * 0.5;
+            const lat = (c[ptIdx][1] + c[ptIdx + 1][1]) * 0.5;
+            // Approximate GCJ -> WGS shift for Beijing for a fast raster lookup
+            const wLon = lon - 0.0061, wLat = lat - 0.0013;
+            const col = Math.round((wLon - GRID_LON0) / GRID_DLON);
+            const row = Math.round((GRID_LAT1 - wLat) / GRID_DLAT);
+            if (col >= 1 && col < GRID_W - 1 && row >= 1 && row < GRID_H - 1) {
+              // station platforms sit under roads -> check a 3x3 neighbourhood (~94 m)
+              const b = row * GRID_W + col;
+              const lim = maxMin + 3.0;
+              if (timeGrid[b] <= lim || timeGrid[b - 1] <= lim || timeGrid[b + 1] <= lim ||
+                  timeGrid[b - GRID_W] <= lim || timeGrid[b + GRID_W] <= lim) return true;
+              const s = ln.tracks[segIdx].s;
+              return T[s[0]] <= maxMin && T[s[1]] <= maxMin;
+            }
+            const s = ln.tracks[segIdx].s;
+            return T[s[0]] <= maxMin && T[s[1]] <= maxMin;
+          }
+
+          // 1) Faint muted skeleton for full network
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+          ctx.lineWidth = 1.0;
+          ctx.globalAlpha = 1;
+          ctx.beginPath();
+          for (i = 0; i < screenLines.length; i++) {
+            const trs = screenTracks && screenTracks[i];
+            if (trs && trs.length) {
+              for (j = 0; j < trs.length; j++) tracePoly(trs[j].pts);
+            } else {
+              tracePoly(screenLines[i]);
+            }
+          }
+          ctx.stroke();
+
+          // 2) Illuminated official line colors clipped precisely along reachable sub-segments
+          for (i = 0; i < screenLines.length; i++) {
+            const ln = graph.lines[i];
+            const trs = screenTracks && screenTracks[i];
+            ctx.beginPath();
+            let hasSeg = false;
+            if (trs && trs.length) {
+              for (j = 0; j < trs.length; j++) {
+                const pts = trs[j].pts;
+                for (k = 0; k < pts.length - 1; k++) {
+                  if (segReachable(ln, j, k)) {
+                    ctx.moveTo(pts[k][0], pts[k][1]);
+                    ctx.lineTo(pts[k + 1][0], pts[k + 1][1]);
+                    hasSeg = true;
+                  }
+                }
+              }
+            } else {
+              const arr = screenLines[i];
+              const stops = ln.stops || [];
+              if (arr && arr.length >= 2) {
+                for (j = 0; j < arr.length - 1; j++) {
+                  const s0 = stops[j], s1 = stops[j + 1];
+                  if (s0 !== undefined && s1 !== undefined && T[s0] <= maxMin && T[s1] <= maxMin) {
+                    ctx.moveTo(arr[j][0], arr[j][1]);
+                    ctx.lineTo(arr[j + 1][0], arr[j + 1][1]);
+                    hasSeg = true;
+                  }
+                }
+              }
+            }
+            if (hasSeg) {
+              ctx.strokeStyle = ln.color || "#7dd3fc";
+              ctx.globalAlpha = 0.84;
+              ctx.lineWidth = 1.85;
+              ctx.stroke();
+            }
+          }
+          ctx.globalAlpha = 1;
+        } else {
+          // Walk mode: subtle real curved tracks so walkshed & 800m circles remain hero
+          for (i = 0; i < screenLines.length; i++) {
+            const trs = screenTracks && screenTracks[i];
+            ctx.beginPath();
+            if (trs && trs.length) {
+              for (j = 0; j < trs.length; j++) tracePoly(trs[j].pts);
+            } else {
+              tracePoly(screenLines[i]);
+            }
+            ctx.strokeStyle = graph.lines[i].color || "#7dd3fc";
+            ctx.globalAlpha = 0.42;
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        let zoom = 12;
+        try { zoom = map.getZoom(); } catch (e) { zoom = 12; }
+
+        if (MS.view === "iso" && iso) {
+          const T = iso.T, maxMin = MS.maxMin;
+          ctx.beginPath();
+          for (i = 0; i < screenStations.length; i++) {
+            if (!(T[i] <= maxMin)) continue;
+            const sp = screenStations[i];
+            if (sp[0] < -20 || sp[0] > cssW + 20 || sp[1] < -20 || sp[1] > cssH + 20) continue;
+            ctx.moveTo(sp[0] + 1.9, sp[1]);
+            ctx.arc(sp[0], sp[1], 1.9, 0, TAU);
+          }
+          ctx.fillStyle = "rgba(235, 252, 255, 0.88)";
+          ctx.fill();
+
+          ctx.beginPath();
+          for (i = 0; i < screenStations.length; i++) {
+            if (T[i] <= maxMin) continue;
+            const sp2 = screenStations[i];
+            if (sp2[0] < -20 || sp2[0] > cssW + 20 || sp2[1] < -20 || sp2[1] > cssH + 20) continue;
+            ctx.moveTo(sp2[0] + 1.4, sp2[1]);
+            ctx.arc(sp2[0], sp2[1], 1.4, 0, TAU);
+          }
+          ctx.fillStyle = "rgba(150, 190, 225, 0.32)";
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          for (i = 0; i < screenStations.length; i++) {
+            const sp3 = screenStations[i];
+            if (sp3[0] < -20 || sp3[0] > cssW + 20 || sp3[1] < -20 || sp3[1] > cssH + 20) continue;
+            ctx.moveTo(sp3[0] + 1.9, sp3[1]);
+            ctx.arc(sp3[0], sp3[1], 1.9, 0, TAU);
+          }
+          ctx.fillStyle = "rgba(235, 250, 255, 0.92)";
+          ctx.fill();
+        }
+
+        // Real subway entrances (fade in cleanly at street zoom >= 13.8, exit badges A/B/C/D at zoom >= 14.6)
+        if (zoom >= 13.8 && screenEntrances) {
+          const entAlpha = Math.min(1, (zoom - 13.8) / 0.8);
+          ctx.save();
+          ctx.globalAlpha = entAlpha;
+          ctx.beginPath();
+          for (i = 0; i < screenEntrances.length; i++) {
+            const en = screenEntrances[i];
+            if (en[0] < -20 || en[0] > cssW + 20 || en[1] < -20 || en[1] > cssH + 20) continue;
+            ctx.moveTo(en[0] + 2.6, en[1]);
+            ctx.arc(en[0], en[1], 2.6, 0, TAU);
+          }
+          ctx.fillStyle = MS.view === "walk" ? "#6ee7b7" : "#7dd3fc";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(6, 11, 22, 0.85)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          if (zoom >= 14.6) {
+            ctx.font = '700 9.5px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            for (i = 0; i < screenEntrances.length; i++) {
+              const en = screenEntrances[i];
+              const lbl = en[2];
+              if (!lbl || en[0] < -24 || en[0] > cssW + 24 || en[1] < -24 || en[1] > cssH + 24) continue;
+              const bw = Math.max(14, lbl.length * 6.5 + 6);
+              const bx = en[0] - bw / 2, by = en[1] - 15;
+              ctx.fillStyle = "rgba(8, 13, 26, 0.86)";
+              ctx.beginPath();
+              ctx.roundRect ? ctx.roundRect(bx, by, bw, 13, 4) : ctx.rect(bx, by, bw, 13);
+              ctx.fill();
+              ctx.strokeStyle = MS.view === "walk" ? "rgba(52, 211, 153, 0.65)" : "rgba(56, 189, 248, 0.65)";
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+              ctx.fillStyle = "#f8fafc";
+              ctx.fillText(lbl, en[0], by + 6.8);
+            }
+          }
+          ctx.restore();
+        }
+
+        if (zoom >= 12.5 && graph) {
+          ctx.font = '11px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "rgba(205, 228, 250, 0.72)";
+          for (i = 0; i < screenStations.length; i++) {
+            const st = screenStations[i];
+            if (st[0] < -60 || st[0] > cssW + 60 || st[1] < -30 || st[1] > cssH + 30) continue;
+            ctx.fillText(graph.stations[i].name, st[0] + 5, st[1] - 6);
+          }
+        }
+      }
+
+      function drawCircles() {
+        if (!screenStations) return;
+        const r = Math.max(3, circleRadius);
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i < screenStations.length; i++) {
+          const sp = screenStations[i];
+          if (sp[0] < -r || sp[0] > cssW + r || sp[1] < -r || sp[1] > cssH + r) continue;
+          ctx.moveTo(sp[0] + r, sp[1]);
+          ctx.arc(sp[0], sp[1], r, 0, TAU);
+        }
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(251, 113, 133, 0.76)";
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPin(ts) {
+        const o = MS.origin;
+        if (!o || !o.gcj) return;
+        const sp = toScreen(o.gcj[0], o.gcj[1]);
+        const x = sp[0], y = sp[1];
+        if (x < -40 || x > cssW + 40 || y < -40 || y > cssH + 40) return;
+        const phase = (ts % 2000) / 2000;
+        const r = 7 + 24 * phase;
+        const alpha = 0.55 * (1 - phase);
+
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.strokeStyle = "rgba(103, 232, 249, " + alpha.toFixed(3) + ")";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.55, 0, TAU);
+        ctx.strokeStyle = "rgba(103, 232, 249, " + (alpha * 0.6).toFixed(3) + ")";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.shadowColor = "rgba(103, 232, 249, 0.9)";
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, TAU);
+        ctx.fillStyle = "#eafcff";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, y, 2.4, 0, TAU);
+        ctx.fillStyle = "#0ea5e9";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function frame(ts) {
+        requestAnimationFrame(frame);
+        if (!MS.active || !ctx) return;
+        resizeCanvas();
+        if (!MS.mapReady || MS.view === "iso" && !graph) return;
+        if (MS.projDirty) { updateProj(); MS.projDirty = false; }
+        if (MS.rebuildPending && graph) { rebuildGridImage(); MS.rebuildPending = false; }
+        draw(ts);
+      }
+
+      /* ================= 交互 ================= */
+      function onMapClick(e) {
+        if (!MS.active || MS.view !== "iso" || !graph) return;
+        const lng = e.lnglat.getLng(), lat = e.lnglat.getLat();
+        if (screenStations) {
+          let best = -1, bd = 15 * 15;
+          for (let i = 0; i < screenStations.length; i++) {
+            const sp = screenStations[i];
+            const dx = sp[0] - e.pixel.x, dy = sp[1] - e.pixel.y;
+            const dd = dx * dx + dy * dy;
+            if (dd < bd) { bd = dd; best = i; }
+          }
+          if (best >= 0) { setOriginStation(best); return; }
+        }
+        const wg = gcj02ToWgs84(lng, lat);
+        setOriginPoint(wg[0], wg[1], lng, lat);
+      }
+
+      function onMapMove(e) {
+        if (!MS.active || MS.view !== "iso" || !iso || !MS.origin || !graph) { hideTooltip(); return; }
+        const lng = e.lnglat.getLng(), lat = e.lnglat.getLat();
+        const wg = gcj02ToWgs84(lng, lat);
+        const list = patchLookup(wg[0], wg[1]);
+        if (!list.length) { hideTooltip(); return; }
+
+        const T = iso.T;
+        let t = Infinity, sid = -1, wmin = Infinity;
+        for (let q = 0; q < list.length; q++) {
+          const a = T[list[q].sid] + list[q].w;
+          if (a < t) { t = a; sid = list[q].sid; wmin = list[q].w; }
+        }
+        if (sid < 0 || !isFinite(t)) { hideTooltip(); return; }
+
+        const tip = $("#metroTip");
+        tip.querySelector(".mt-time").textContent = "距 " + (MS.origin.name || "起点") + " 约 " + Math.max(1, Math.round(t)) + " 分钟";
+        const lines = routeLines(sid);
+        const route = lines.length ? lines.slice(0, 4).join(" → ") + (lines.length > 4 ? " …" : "") : "地铁";
+        tip.querySelector(".mt-route").textContent = "经 " + route;
+        tip.querySelector(".mt-walk").textContent = graph.stations[sid].name + "站 · 出站步行 " + Math.round(wmin) + " 分钟";
+
+        const rect = $("#map").getBoundingClientRect();
+        tip.style.left = (rect.left + e.pixel.x) + "px";
+        tip.style.top = (rect.top + e.pixel.y) + "px";
+        tip.classList.add("show");
+      }
+
+      function hideTooltip() {
+        const tip = $("#metroTip");
+        if (tip) tip.classList.remove("show");
+      }
+
+      function routeLines(sid) {
+        if (!iso || !iso.best) return [];
+        let cur = iso.best[sid];
+        if (cur < 0) return [];
+        const lines = [];
+        let guard = 0;
+        while (cur >= 0 && guard++ < 4000) {
+          const ln = states[cur].line;
+          if (!lines.length || lines[lines.length - 1] !== ln) lines.push(ln);
+          cur = iso.prev[cur];
+        }
+        lines.reverse();
+        return lines;
+      }
+
+      /* ================= UI ================= */
+      function syncChips() {
+        document.querySelectorAll("#timeChips .md-chip").forEach(chip => {
+          chip.classList.toggle("active", Number(chip.dataset.min) === MS.maxMin);
+        });
+      }
+
+      function syncStatsUI() {
+        const btn = $("#statsToggle");
+        const card = $("#statsCard");
+        if (!btn || !card) return;
+        btn.classList.toggle("active", MS.statsOpen);
+        btn.textContent = MS.statsOpen ? "收起统计" : "环线统计";
+        card.classList.toggle("open", MS.statsOpen);
+      }
+
+      function updateLegend() {
+        const el = $("#legend");
+        if (!el) return;
+        let html = "";
+        if (MS.view === "iso") {
+          const items = [
+            { s: 0, e: 15, c: "#67e8f9", label: "0–15 分钟" },
+            { s: 15, e: 30, c: "#38bdf8", label: "15–30" },
+            { s: 30, e: 45, c: "#818cf8", label: "30–45" },
+            { s: 45, e: 60, c: "#e879f9", label: "45–60" },
+            { s: 60, e: 75, c: "#fb7185", label: "60–75" }
+          ];
+          items.forEach(it => {
+            const off = it.s >= MS.maxMin ? " off" : "";
+            html += '<span class="item' + off + '"><i class="dot" style="background:' + it.c + '"></i>' + it.label + "</span>";
+          });
+          html += '<span class="item note">门到门时间 · 含进出站 / 换乘</span>';
+        } else if (MS.multiLine) {
+          const cols = ["", "#38bdf8", "#a78bfa", "#fbbf24", "#f472b6"];
+          const names = ["", "1 条线", "2 条线", "3 条线", "4 条线"];
+          for (let i = 1; i <= 4; i++) {
+            html += '<span class="item"><i class="dot" style="background:' + cols[i] + '"></i>' + names[i] + "</span>";
+          }
+          html += '<span class="item note">10 分钟步行内可直达的地铁线路数</span>';
+        } else {
+          html += '<span class="item"><i class="dot" style="background:#10b981"></i>0–5 分钟</span>';
+          html += '<span class="item"><i class="dot" style="background:#0ea5e9"></i>5–10 分钟</span>';
+          html += '<span class="item' + (MS.show1015 ? "" : " off") + '"><i class="dot" style="background:#f59e0b"></i>10–15 分钟</span>';
+          html += '<span class="item note">真实步行路网 · 空白 = 地铁盲区</span>';
+        }
+        el.innerHTML = html;
+      }
+
+      function buildStatsCard() {
+        const card = $("#statsCard");
+        const rings = graph.ring_stats;
+        if (!card || !rings || !rings.length) return;
+        const target = rings.find(r => r.ring.indexOf("五环") === 0) || rings[0];
+
+        let html = '<div class="ws-title">10 分钟步行覆盖 · 环线对比</div>';
+        html += '<div class="ws-sub">真实路网 vs 800m 直线理想圆</div>';
+        rings.forEach(r => {
+          const hl = r === target ? " hl" : "";
+          html += '<div class="ws-row' + hl + '">';
+          html += '<div class="ws-head"><b>' + r.ring + "</b><span>" + fmt1(r.area_km2) + " km²</span></div>";
+          html += '<div class="ws-bars">';
+          html += '<div class="ws-track"><span class="ws-fill naive" style="width:' + Math.min(100, r.naive_800m_pct) + '%"></span></div>';
+          html += '<div class="ws-track"><span class="ws-fill real" style="width:' + Math.min(100, r.real_10m_pct) + '%"></span></div>';
+          html += "</div>";
+          html += '<div class="ws-meta">';
+          html += '<span><i class="dot naive"></i>直线圆 ' + fmt1(r.naive_800m_pct) + "%</span>";
+          html += '<span><i class="dot real"></i>真实 ' + fmt1(r.real_10m_pct) + "%</span>";
+          html += "<em>幻觉 +" + fmt1(r.illusion_gap_pct) + "pp</em>";
+          html += "</div></div>";
+        });
+        html += '<div class="ws-callout">' + target.ring + " 800m 直线圆覆盖 <b>" + fmt1(target.naive_800m_pct) +
+          "%</b>，真实步行 10 分钟仅 <b>" + fmt1(target.real_10m_pct) + "%</b> —— 其中 <b>" +
+          fmt1(target.illusion_gap_pct) + "</b> 个百分点是「直线圆幻觉」。</div>";
+        card.innerHTML = html;
+
+        const pctEl = $("#kpiWalkPct");
+        if (pctEl) pctEl.textContent = fmt1(target.real_10m_pct);
+        MS.kpiWalkKm2 = target.real_10m_km2;
+        updateKpiWalk(MS.walk10Pixels);
+      }
+
+      function focusBeijing() {
+        if (!map) return;
+        try {
+          if (map.setZooms) map.setZooms([8, 18]);
+          if (map.setZoomAndCenter) map.setZoomAndCenter(11.35, [116.3974, 39.9087], false, 300);
+          else { map.setZoom(11.35); map.setCenter([116.3974, 39.9087]); }
+        } catch (e) { /* ignore */ }
+      }
+
+      function drawMetroAreaCurve() {
+        if (!graph || !MS.origin) return;
+        const areaEl = $("#metroCurveArea"), lineEl = $("#metroCurveLine");
+        if (!areaEl || !lineEl) return;
+        let entries;
+        if (MS.origin.type === "station") entries = entriesFromStation(MS.origin.sid);
+        else entries = entriesFromGrid(patchLookup(MS.origin.wgs[0], MS.origin.wgs[1]));
+        if (!entries.length) return;
+
+        // Fast 24-hour reachable station count curve (takes <6ms total)
+        const vals = new Array(25);
+        let vmax = 1;
+        for (let h = 0; h <= 24; h++) {
+          const r = dijkstra(entries, (h % 24) * 60);
+          let cnt = 0;
+          for (let s = 0; s < r.T.length; s++) if (r.T[s] <= MS.maxMin) cnt++;
+          vals[h] = cnt;
+          if (cnt > vmax) vmax = cnt;
+        }
+        const W = 240, H = 26, topPad = 3, botPad = 23;
+        const pts = [];
+        for (let h = 0; h <= 24; h++) {
+          const x = (h / 24) * W;
+          const y = botPad - (vals[h] / vmax) * (botPad - topPad);
+          pts.push([x, y]);
+        }
+        let dLine = "M" + pts[0][0].toFixed(1) + "," + pts[0][1].toFixed(1);
+        for (let i = 1; i < pts.length; i++) {
+          dLine += " L" + pts[i][0].toFixed(1) + "," + pts[i][1].toFixed(1);
+        }
+        const dArea = dLine + " L" + W + "," + H + " L0," + H + " Z";
+        lineEl.setAttribute("d", dLine);
+        areaEl.setAttribute("d", dArea);
+      }
+
+      function syncMetroTimelineUI() {
+        const m = ((Math.round(MS.timeMin) % 1440) + 1440) % 1440;
+        const hFloat = m / 60.0;
+        const rawPct = (m / 1435) * 100;
+        const pillPct = Math.max(9, Math.min(91, rawPct));
+        const fill = $("#mtlFill"), cur = $("#mtlCursorLine"), thumb = $("#mtlThumb");
+        if (fill) fill.style.width = rawPct + "%";
+        if (cur) cur.style.left = rawPct + "%";
+        if (thumb) {
+          thumb.style.left = pillPct + "%";
+          const closed = iso && iso.openLines === 0;
+          thumb.textContent = fmtTimeMin(m) + (closed ? " 停运" : " 出发");
+        }
+        document.querySelectorAll("#metroTicks .tl-tick").forEach(el => {
+          el.classList.toggle("active", Math.abs(hFloat - Number(el.dataset.h)) < 0.85);
+        });
+      }
+
+      function setMetroTime(tMin, syncGlobal = false) {
+        const clamped = Math.max(360, Math.min(1350, Math.round(tMin / 5) * 5));
+        MS.timeMin = clamped;
+        if (graph && MS.origin) {
+          computeIsochrone();
+          MS.rebuildPending = true;
+        }
+        syncMetroTimelineUI();
+      }
+
+      function stopMetroPlay() {
+        MS.playing = false;
+        if (metroPlayRaf) { cancelAnimationFrame(metroPlayRaf); metroPlayRaf = null; }
+        const ic = $("#metroPlayIcon");
+        if (ic) ic.innerHTML = '<polygon points="6,4 20,12 6,20"/>';
+      }
+
+      function toggleMetroPlay() {
+        if (MS.playing) { stopMetroPlay(); return; }
+        MS.playing = true;
+        const ic = $("#metroPlayIcon");
+        if (ic) ic.innerHTML = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+        metroPlayLastTs = performance.now();
+        function tick(now) {
+          if (!MS.playing || !MS.active || MS.view !== "iso") { stopMetroPlay(); return; }
+          const dt = Math.min(0.1, (now - metroPlayLastTs) / 1000);
+          metroPlayLastTs = now;
+          // 1440 min in ~16 seconds = 90 min/sec
+          const next = (MS.timeMin + dt * 90) % 1440;
+          if (Math.abs(Math.round(next / 5) - Math.round(MS.timeMin / 5)) >= 1) {
+            setMetroTime(next, true);
+          } else {
+            MS.timeMin = next;
+          }
+          metroPlayRaf = requestAnimationFrame(tick);
+        }
+        metroPlayRaf = requestAnimationFrame(tick);
+      }
+
+      function bindUI() {
+        const slider = $("#timeSlider");
+        if (slider) {
+          slider.addEventListener("input", () => {
+            MS.maxMin = Number(slider.value);
+            $("#timeReadout").textContent = MS.maxMin + " 分钟";
+            if (MS.view === "iso" && glRenderer) {
+              glRenderer.setRawParams(MS.maxMin * 60.0);
+              // Update station & area KPI quickly
+              if (iso) {
+                let cnt = 0;
+                for (let p = 0; p < N_PIX; p++) if (timeGrid[p] <= MS.maxMin) cnt++;
+                updateKpiIso(cnt);
+              }
+              drawMetroAreaCurve();
+            } else {
+              MS.rebuildPending = true;
+            }
+          });
+        }
+
+        // 24h Metro timeline scrub
+        const mtlTrack = $("#mtlTrack");
+        if (mtlTrack) {
+          let scrubbing = false;
+          function scrubAt(clientX) {
+            const rect = mtlTrack.getBoundingClientRect();
+            const frac = clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+            setMetroTime(frac * 1435, true);
+          }
+          mtlTrack.addEventListener("pointerdown", e => {
+            stopMetroPlay();
+            scrubbing = true;
+            mtlTrack.setPointerCapture(e.pointerId);
+            scrubAt(e.clientX);
+          });
+          mtlTrack.addEventListener("pointermove", e => { if (scrubbing) scrubAt(e.clientX); });
+          const endScrub = () => { scrubbing = false; };
+          mtlTrack.addEventListener("pointerup", endScrub);
+          mtlTrack.addEventListener("pointercancel", endScrub);
+        }
+
+        document.querySelectorAll("#metroTicks .tl-tick").forEach(btn => {
+          btn.addEventListener("click", () => {
+            stopMetroPlay();
+            setMetroTime(Number(btn.dataset.h) * 60, true);
+          });
+        });
+
+        const playBtn = $("#btnMetroPlay");
+        if (playBtn) playBtn.addEventListener("click", toggleMetroPlay);
+
+        const tMetro = $("#toggleMetro"), tMetro2 = $("#toggleMetro2");
+        function toggleMetroLines() {
+          MS.showMetro = !MS.showMetro;
+          if (tMetro) tMetro.classList.toggle("active", MS.showMetro);
+          if (tMetro2) tMetro2.classList.toggle("active", MS.showMetro);
+        }
+        if (tMetro) { tMetro.classList.add("active"); tMetro.addEventListener("click", toggleMetroLines); }
+        if (tMetro2) { tMetro2.classList.add("active"); tMetro2.addEventListener("click", toggleMetroLines); }
+
+        const tCircles = $("#toggleCircles");
+        if (tCircles) tCircles.addEventListener("click", function () {
+          MS.showCircles = !MS.showCircles;
+          this.classList.toggle("active", MS.showCircles);
+        });
+        const tMulti = $("#toggleMulti");
+        if (tMulti) tMulti.addEventListener("click", function () {
+          MS.multiLine = !MS.multiLine;
+          this.classList.toggle("active", MS.multiLine);
+          const t1015 = $("#toggle1015");
+          if (t1015) { t1015.disabled = MS.multiLine; t1015.style.opacity = MS.multiLine ? "0.45" : ""; }
+          MS.rebuildPending = true;
+          updateLegend();
+        });
+        const t1015 = $("#toggle1015");
+        if (t1015) t1015.addEventListener("click", function () {
+          MS.show1015 = !MS.show1015;
+          this.classList.toggle("active", MS.show1015);
+          MS.rebuildPending = true;
+          updateLegend();
+        });
+        const statsBtn = $("#statsToggle");
+        if (statsBtn) statsBtn.addEventListener("click", () => {
+          MS.statsOpen = !MS.statsOpen;
+          syncStatsUI();
+        });
+        syncStatsUI();
+        syncMetroTimelineUI();
+      }
+
+      /* ================= 对主程序暴露的接口 ================= */
+      function onModeChange(mode, opts) {
+        const wasActive = MS.active;
+        stopMetroPlay();
+        if (mode === "drive") {
+          MS.active = false;
+          hideTooltip();
+          return;
+        }
+        MS.active = true;
+        MS.view = mode === "walk" ? "walk" : "iso";
+        // Clamp drive's off-service hours into nearest metro operational period (never show closed/0 state)
+        const hDrive = (((state.timeMin % 1440) + 1440) % 1440) / 60.0;
+        if (hDrive < 6.0) MS.timeMin = 8 * 60;
+        else if (hDrive > 22.5) MS.timeMin = 22 * 60;
+        else MS.timeMin = state.timeMin;
+        ensureData().then(() => {
+          if (MS.view === "iso" && MS.origin) {
+            computeIsochrone();
+          }
+          syncMetroTimelineUI();
+          syncStatsUI();
+          updateLegend();
+          if (!wasActive) focusBeijing();
+          MS.rebuildPending = true;
+          MS.projDirty = true;
+        }).catch(() => {});
+      }
+
+      function afterMapReady() {
+        if (!map) return;
+        MS.mapReady = true;
+        MS.projDirty = true;
+        if (!mapHooked) {
+          mapHooked = true;
+          const onView = () => {
+            MS.projDirty = true;
+            if (MS.active && glRenderer) glRenderer.draw();
+          };
+          map.on("mapmove", onView);
+          map.on("zoomchange", onView);
+          map.on("moveend", onView);
+          map.on("zoomend", onView);
+          map.on("resize", onView);
+          map.on("click", onMapClick);
+          map.on("mousemove", onMapMove);
+          map.on("mouseout", hideTooltip);
+        }
+        if (MS.active) {
+          try { map.setZooms([8, 18]); } catch (e) {}
+          focusBeijing();
+        }
+      }
+
+      function syncOriginFromDrive(id) {
+        if (!graph) { MS.pendingDriveId = id; return; }
+        const lm = graph.landmarks.find(x => x.id === id);
+        if (lm) setOriginLandmark(lm, true);
+      }
+
+      function initModule() {
+        canvas = $("#metroOverlay");
+        if (!canvas) return;
+        ctx = canvas.getContext("2d");
+        resizeCanvas();
+        bindUI();
+        requestAnimationFrame(frame);
+      }
+
+      initModule();
+
+      return { onModeChange, afterMapReady, syncOriginFromDrive };
+    })();
+    window.MetroModule = MetroModule;
 
     init().catch(err => {
       console.error(err);
