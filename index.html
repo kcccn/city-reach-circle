@@ -45,14 +45,11 @@
       pointer-events: none; z-index: 4;
     }
     .amap-logo, .amap-copyright { bottom: 6px !important; z-index: 6 !important; }
-    #darkBasemapFilter {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      pointer-events: none; z-index: 3; display: none;
-      background: rgba(16, 62, 112, 0.16);
-      backdrop-filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.62) contrast(1.12) saturate(1.45);
-      -webkit-backdrop-filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.62) contrast(1.12) saturate(1.45);
+    #darkBasemapFilter { display: none; }
+    #map.amap-raster-dark .amap-layers {
+      filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.62) contrast(1.12) saturate(1.45);
+      -webkit-filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.62) contrast(1.12) saturate(1.45);
     }
-    #map.amap-raster-dark #darkBasemapFilter { display: block; }
 
     .glass {
       background: var(--glass);
@@ -1082,7 +1079,17 @@
 
     // ---- WebGL Overlay ----
     function createWebGLOverlay(canvas) {
-      const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true });
+      const glOpts = { alpha: true, premultipliedAlpha: true, antialias: true };
+      const gl = canvas.getContext("webgl", glOpts) || canvas.getContext("experimental-webgl", glOpts);
+      if (!gl) {
+        const noop = () => {};
+        return {
+          setBbox: noop,
+          uploadPair: noop,
+          uploadRef: noop,
+          draw: noop
+        };
+      }
       const SUBDIV = 16;
 
       const vsSource = `
@@ -3805,18 +3812,61 @@
       map.on("resize", syncDraw);
       window.addEventListener("resize", syncDraw);
 
+      const mapEl = document.getElementById("map");
+      if (typeof ResizeObserver === "function" && mapEl) {
+        let lastW = mapEl.clientWidth;
+        let lastH = mapEl.clientHeight;
+        const ro = new ResizeObserver(() => {
+          const w = mapEl.clientWidth;
+          const h = mapEl.clientHeight;
+          if (w > 0 && h > 0 && (w !== lastW || h !== lastH)) {
+            lastW = w;
+            lastH = h;
+            try { map.resize(); } catch {}
+            syncDraw();
+          }
+        });
+        ro.observe(mapEl);
+      }
+
+      let rasterFallbackLayer = null;
+      function activateRasterFallback(addTileLayer) {
+        if (mapEl) mapEl.classList.add("amap-raster-dark");
+        if (addTileLayer && !rasterFallbackLayer && map && window.AMap && AMap.TileLayer) {
+          try {
+            rasterFallbackLayer = new AMap.TileLayer({
+              zIndex: 2,
+              opacity: 1,
+              getTileUrl: (x, y, z) =>
+                `https://wprd0${((x + y) & 3) + 1}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x=${x}&y=${y}&z=${z}`
+            });
+            map.add(rasterFallbackLayer);
+          } catch {}
+        }
+      }
+
       map.on("complete", async () => {
         try { map.setMapStyle("amap://styles/darkblue"); } catch {}
-        const isBiliApp = /BiliApp/i.test(navigator.userAgent || "");
         const nonWebgl = Boolean(window.AMap && AMap.Browser && AMap.Browser.webgl === false);
-        if (isBiliApp || nonWebgl) {
-          document.getElementById("map").classList.add("amap-raster-dark");
+        const basemapCanvas = document.querySelector("#map .amap-layers canvas");
+        if (nonWebgl || !basemapCanvas) {
+          activateRasterFallback(false);
+        } else {
+          basemapCanvas.addEventListener("webglcontextlost", () => activateRasterFallback(true), { once: true });
+          setTimeout(() => {
+            const c = document.querySelector("#map .amap-layers canvas");
+            if (!c || c.width === 0 || c.height === 0) {
+              try { map.resize(); } catch {}
+              const cAfter = document.querySelector("#map .amap-layers canvas");
+              if (!cAfter || cAfter.width === 0 || cAfter.height === 0) {
+                activateRasterFallback(true);
+              }
+            }
+          }, 1200);
         }
-        const filterEl = document.getElementById("darkBasemapFilter");
         const glEl = document.getElementById("glOverlay");
         const amapMarkers = document.querySelector("#map .amap-markers");
         if (glEl && amapMarkers && amapMarkers.parentNode) {
-          if (filterEl) amapMarkers.parentNode.insertBefore(filterEl, amapMarkers);
           amapMarkers.parentNode.insertBefore(glEl, amapMarkers);
         }
         rebuildLandmarkMarkers();
