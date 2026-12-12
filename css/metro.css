@@ -1,0 +1,186 @@
+/* =====================================================================
+   统一双模式：驾车分时 / 地铁等时（等时圈 + 步行圈）
+   ===================================================================== */
+body[data-mode="metro"] {
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+}
+#map, .amap-container { background: #060b16 !important; }
+#metroOverlay {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 4;
+}
+.mode-switch {
+  position: absolute; top: 23px; left: 50%; transform: translateX(-50%);
+  z-index: 20; display: flex; align-items: center; gap: 2px;
+  height: 36px; padding: 3px; border-radius: 999px;
+  background: rgba(8, 13, 26, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+.mode-btn {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 12.5px; font-weight: 600; height: 28px; padding: 0 13px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+  letter-spacing: 0.2px;
+  transition: color 0.18s, background 0.22s, box-shadow 0.22s;
+}
+.mode-btn:hover { color: var(--text); }
+.mode-btn.active {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.metro-city-switch {
+  position: absolute; top: 23px; right: 22px;
+  z-index: 20; display: flex; align-items: center; gap: 2px;
+  height: 36px; padding: 3px; border-radius: 999px;
+  background: rgba(8, 13, 26, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.metro-dock {
+  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
+  width: min(640px, calc(100vw - 148px)); padding: 10px 14px;
+  border-radius: 22px; z-index: 20;
+  display: flex; flex-direction: column; gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.md-seg {
+  display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0;
+  padding: 2px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.md-seg-btn {
+  border: none; background: transparent; color: var(--muted);
+  height: 26px; padding: 0 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: color 0.16s, background 0.18s, box-shadow 0.18s;
+}
+.md-seg-btn:hover { color: var(--text); }
+.md-seg-btn.active {
+  background: var(--accent-soft); color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+}
+
+.md-slider {
+  -webkit-appearance: none; appearance: none; flex: 1; min-width: 110px;
+  height: 4px; border-radius: 999px; outline: none; cursor: pointer;
+  background: rgba(148, 163, 184, 0.22);
+}
+.md-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; border: 2.5px solid var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 2px 10px rgba(0, 0, 0, 0.45);
+  cursor: grab; transition: transform 0.15s;
+}
+.md-slider::-webkit-slider-thumb:hover { transform: scale(1.12); }
+.md-slider::-moz-range-thumb {
+  width: 15px; height: 15px; border-radius: 50%;
+  background: #fff; border: 2.5px solid var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 2px 10px rgba(0, 0, 0, 0.45);
+  cursor: grab;
+}
+.md-toggle {
+  border: none; background: rgba(255, 255, 255, 0.06);
+  color: var(--muted); font-size: 11.5px; font-weight: 600;
+  height: 28px; padding: 0 10px; border-radius: 999px;
+  cursor: pointer; transition: color 0.16s, background 0.18s, box-shadow 0.18s;
+  white-space: nowrap; flex-shrink: 0;
+}
+.md-toggle:hover { color: var(--text); background: rgba(255, 255, 255, 0.11); }
+.md-toggle.active {
+  background: var(--accent-soft); color: #fff;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.md-toggle:disabled { opacity: 0.35; cursor: default; }
+
+#metroTip {
+  position: fixed; z-index: 40; pointer-events: none;
+  opacity: 0; transition: opacity 0.16s ease;
+  background: rgba(10, 16, 30, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px; padding: 7px 10px 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  min-width: 148px; max-width: 280px; white-space: nowrap;
+}
+#metroTip.show { opacity: 1; }
+#metroTip .mt-head { display: flex; align-items: center; gap: 7px; }
+#metroTip .mt-time {
+  font-size: 14px; font-weight: 800; color: #f8fafc;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.3px;
+}
+#metroTip .mt-time small {
+  font-size: 10.5px; font-weight: 500; color: rgba(203, 213, 225, 0.72); margin-left: 1px;
+}
+#metroTip .mt-badges { display: inline-flex; align-items: center; gap: 2.5px; flex-wrap: nowrap; }
+#metroTip .mt-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 13px; height: 18px; padding: 0 3.5px;
+  border-radius: 3.5px; font-size: 10.5px; font-weight: 700; line-height: 1; letter-spacing: -0.2px;
+}
+#metroTip .mt-badge.walk-only { background: rgba(226, 232, 240, 0.18); color: #e2e8f0; }
+#metroTip .mt-arrow { font-size: 10px; color: rgba(203, 213, 225, 0.45); line-height: 1; }
+#metroTip .mt-bar {
+  display: flex; align-items: stretch; gap: 1.5px; height: 3.5px; width: 100%;
+  margin-top: 6px; border-radius: 999px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+#metroTip .mt-seg { height: 100%; border-radius: 999px; min-width: 2px; }
+#metroTip .mt-seg.walk { background: rgba(226, 232, 240, 0.52); }
+#metroTip .mt-seg.metro-wrap { display: flex; gap: 1px; background: transparent; min-width: 4px; }
+#metroTip .mt-seg.metro-line { flex: 1; height: 100%; border-radius: 999px; }
+#metroTip .mt-sub {
+  margin-top: 4px; font-size: 9.5px; color: rgba(203, 213, 225, 0.68);
+  font-variant-numeric: tabular-nums; letter-spacing: 0.1px;
+}
+#metroTip.is-over {
+  min-width: auto; padding: 5px 10px;
+  background: rgba(10, 16, 30, 0.48);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+#metroTip.is-over .mt-time { font-size: 12.5px; color: rgba(226, 232, 240, 0.78); }
+#metroTip.is-over .mt-bar,
+#metroTip.is-over .mt-sub { display: none; }
+#metroTip .mt-over-note { font-size: 10.5px; color: rgba(203, 213, 225, 0.60); font-weight: 500; }
+
+.about-metro-p { border-left: 2px solid var(--accent); padding-left: 11px; }
+
+/* ---- 按模式与子视图显隐 ---- */
+body[data-mode="drive"] #metroOverlay,
+body[data-mode="drive"] #metroDock,
+body[data-mode="drive"] #metroCitySwitch,
+body[data-mode="drive"] #metroTip { display: none !important; }
+
+body[data-mode="metro"] .timeline-dock,
+body[data-mode="metro"] .fab-stack,
+body[data-mode="metro"] #heroKpi,
+body[data-mode="metro"] #cityTabs,
+body[data-mode="metro"] .origin-pin,
+body[data-mode="metro"] .dest-tag,
+body[data-mode="metro"] .lm-dot,
+body[data-mode="metro"] .tut-layer,
+body[data-mode="metro"] .tut-card { display: none !important; }
+
+body[data-mode="metro"][data-metro-view="walk"] .top-left,
+body[data-mode="metro"][data-metro-view="walk"] #toggleHover,
+body[data-mode="metro"][data-metro-view="walk"] #metroTip { display: none !important; }
+
+@media (max-width: 720px) {
+  .mode-switch { top: 66px; height: 38px; padding: 3px; }
+  .metro-city-switch { top: 15px; right: 12px; height: 38px; padding: 3px; }
+  .mode-btn { height: 32px; font-size: 11.5px; padding: 0 11px; }
+  .metro-dock {
+    left: 12px; right: 12px; bottom: 28px; transform: none;
+    width: auto; padding: 10px 12px; border-radius: 18px;
+  }
+  .metro-dock .dock-top-row { flex-wrap: wrap; gap: 8px; }
+  .metro-dock .md-seg { order: 1; }
+  .metro-dock .dur-slider-wrap { order: 3; flex: 1 1 100%; min-width: 160px; }
+  .metro-dock .md-toggle { order: 2; height: 28px; font-size: 11px; padding: 0 9px; }
+}
