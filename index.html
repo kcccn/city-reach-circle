@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="color-scheme" content="dark" />
+  <meta name="referrer" content="origin" />
   <title>北京 · 一小时能开多远</title>
   <script>
     const AMAP_KEY = "8be82ed3301f2a002051a9c97b50006d";
@@ -45,12 +46,24 @@
       pointer-events: none; z-index: 4;
     }
     .amap-logo, .amap-copyright { bottom: 6px !important; z-index: 6 !important; }
-    #darkBasemapFilter { display: none; }
-    #map.amap-raster-dark .amap-layer:not(#glOverlay),
-    #map.amap-raster-dark .amap-layers > :not(#glOverlay):not(.amap-markers):not(.amap-overlays) {
-      filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.62) contrast(1.12) saturate(1.45);
-      -webkit-filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.62) contrast(1.12) saturate(1.45);
+    #darkBasemapFilter {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 3; display: none;
+      background: rgba(16, 62, 112, 0.16);
+      backdrop-filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.62) contrast(1.12) saturate(1.45);
+      -webkit-backdrop-filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.62) contrast(1.12) saturate(1.45);
     }
+    #map.amap-raster-dark #darkBasemapFilter { display: block; }
+    #mapDiag {
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+      z-index: 18; pointer-events: none; display: none;
+      max-width: calc(100vw - 24px); padding: 3px 9px; border-radius: 999px;
+      background: rgba(6, 11, 22, 0.58);
+      color: rgba(148, 163, 184, 0.72);
+      font: 500 10.5px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #mapDiag.show { display: block; }
 
     .glass {
       background: var(--glass);
@@ -834,6 +847,7 @@
   <div id="map"></div>
   <div id="darkBasemapFilter"></div>
   <canvas id="glOverlay"></canvas>
+  <div id="mapDiag" aria-hidden="true"></div>
 
   <!-- 1. Top-left: Clean single origin pill -->
   <div class="top-left">
@@ -3793,14 +3807,67 @@
       const isMobile = window.innerWidth <= 720;
       const initCenter = isMobile ? [startGcj[0], startGcj[1] - 0.045] : startGcj;
 
-      map = new AMap.Map("map", {
-        viewMode: "2D",
-        zoom: (manifest.zoom || 9.2) + (isMobile ? 0.1 : 0.8),
-        zooms: [8, 15],
-        center: initCenter,
-        mapStyle: "amap://styles/darkblue",
-        animateEnable: true
-      });
+      const diagEl = document.getElementById("mapDiag");
+      const diagCodes = new Map();
+      const findBasemapCanvas = () =>
+        document.querySelector("#map canvas.amap-layer, #map .amap-layers canvas:not(#glOverlay)");
+      const countAmapReqs = () => {
+        try {
+          if (!performance || typeof performance.getEntriesByType !== "function") return -1;
+          return performance.getEntriesByType("resource")
+            .filter(e => /vdata\.amap\.com|autonavi\.com|amap\.com\/theme/i.test(e.name || ""))
+            .length;
+        } catch { return -1; }
+      };
+      const diagEnv = () => {
+        const gl = window.AMap && AMap.Browser ? (AMap.Browser.webgl ? 1 : 0) : -1;
+        const ba = /BiliApp/i.test(navigator.userAgent || "") ? 1 : 0;
+        const c = findBasemapCanvas();
+        const cs = c ? `${c.width}x${c.height}` : "none";
+        const r = countAmapReqs();
+        return `[gl=${gl} ba=${ba} c=${cs} r=${r}]`;
+      };
+      const reportMapDiag = (key, label = key) => {
+        diagCodes.set(key, label);
+        if (!diagEl) return;
+        diagEl.textContent = `MAP ${Array.from(diagCodes.values()).join(",")} ${diagEnv()}`;
+        diagEl.classList.add("show");
+      };
+
+      let tileErrCount = 0;
+      window.addEventListener("error", (ev) => {
+        const t = ev && ev.target;
+        if (t && t.tagName === "IMG" && /amap\.com|autonavi\.com/i.test(t.src || "")) {
+          tileErrCount += 1;
+          if (tileErrCount >= 2) reportMapDiag("E6_TILE", `E6:TILE_ERR(${tileErrCount})`);
+        }
+      }, true);
+
+      if (typeof window.AMap === "undefined") {
+        reportMapDiag("E1:AMAP_UNDEF");
+        return;
+      }
+
+      try {
+        map = new AMap.Map("map", {
+          viewMode: "2D",
+          zoom: (manifest.zoom || 9.2) + (isMobile ? 0.1 : 0.8),
+          zooms: [8, 15],
+          center: initCenter,
+          mapStyle: "amap://styles/darkblue",
+          animateEnable: true
+        });
+      } catch (err) {
+        console.error(err);
+        reportMapDiag("E2:MAP_INIT_ERR");
+        return;
+      }
+
+      let mapCompleteFired = false;
+      const completeTimer = setTimeout(() => {
+        if (!mapCompleteFired) reportMapDiag("E3:NO_COMPLETE");
+      }, 6000);
+      map.on("error", () => reportMapDiag("E6_MAP", "E6:MAP_ERR"));
 
       const syncDraw = () => {
         glRenderer.draw();
@@ -3847,16 +3914,19 @@
       }
 
       map.on("complete", async () => {
+        mapCompleteFired = true;
+        clearTimeout(completeTimer);
         try { map.setMapStyle("amap://styles/darkblue"); } catch {}
-        const findBasemapCanvas = () =>
-          document.querySelector("#map canvas.amap-layer, #map .amap-layers canvas:not(#glOverlay)");
         const nonWebgl = Boolean(window.AMap && AMap.Browser && AMap.Browser.webgl === false);
         if (nonWebgl) {
           activateRasterFallback(false);
         } else {
           const basemapCanvas = findBasemapCanvas();
           if (basemapCanvas) {
-            basemapCanvas.addEventListener("webglcontextlost", () => activateRasterFallback(true), { once: true });
+            basemapCanvas.addEventListener("webglcontextlost", () => {
+              reportMapDiag("E4:WEBGL_LOST");
+              activateRasterFallback(true);
+            }, { once: true });
           }
           setTimeout(() => {
             const c = findBasemapCanvas();
@@ -3864,14 +3934,21 @@
               try { map.resize(); } catch {}
               const cAfter = findBasemapCanvas();
               if (!cAfter || cAfter.width === 0 || cAfter.height === 0) {
+                reportMapDiag("E5:CANVAS_EMPTY");
                 activateRasterFallback(true);
               }
             }
           }, 1200);
+          setTimeout(() => {
+            const r = countAmapReqs();
+            if (r === 0) reportMapDiag("E7:NO_TILE_REQ");
+          }, 4000);
         }
+        const filterEl = document.getElementById("darkBasemapFilter");
         const glEl = document.getElementById("glOverlay");
         const amapMarkers = document.querySelector("#map .amap-markers");
         if (glEl && amapMarkers && amapMarkers.parentNode) {
+          if (filterEl) amapMarkers.parentNode.insertBefore(filterEl, amapMarkers);
           amapMarkers.parentNode.insertBefore(glEl, amapMarkers);
         }
         rebuildLandmarkMarkers();
