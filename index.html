@@ -3917,28 +3917,26 @@
         mapCompleteFired = true;
         clearTimeout(completeTimer);
         try { map.setMapStyle("amap://styles/darkblue"); } catch {}
-        const nonWebgl = Boolean(window.AMap && AMap.Browser && AMap.Browser.webgl === false);
-        if (nonWebgl) {
+        const basemapCanvas = findBasemapCanvas();
+        const hasCanvas = Boolean(basemapCanvas && basemapCanvas.width > 0 && basemapCanvas.height > 0);
+        if (!hasCanvas) {
+          // Non-WebGL / raster mode (e.g. BiliApp): enable static #darkBasemapFilter without duplicate TileLayer
           activateRasterFallback(false);
-        } else {
-          const basemapCanvas = findBasemapCanvas();
-          if (basemapCanvas) {
-            basemapCanvas.addEventListener("webglcontextlost", () => {
-              reportMapDiag("E4:WEBGL_LOST");
-              activateRasterFallback(true);
-            }, { once: true });
-          }
           setTimeout(() => {
             const c = findBasemapCanvas();
-            if (!c || c.width === 0 || c.height === 0) {
+            const hasTileImg = Boolean(document.querySelector("#map img[src*='autonavi.com'], #map img[src*='amap.com']"));
+            const r = countAmapReqs();
+            if ((!c || c.width === 0 || c.height === 0) && !hasTileImg && r === 0) {
               try { map.resize(); } catch {}
-              const cAfter = findBasemapCanvas();
-              if (!cAfter || cAfter.width === 0 || cAfter.height === 0) {
-                reportMapDiag("E5:CANVAS_EMPTY");
-                activateRasterFallback(true);
-              }
+              reportMapDiag("E5:NO_BASEMAP");
+              activateRasterFallback(true);
             }
-          }, 1200);
+          }, 2500);
+        } else {
+          basemapCanvas.addEventListener("webglcontextlost", () => {
+            reportMapDiag("E4:WEBGL_LOST");
+            activateRasterFallback(true);
+          }, { once: true });
           setTimeout(() => {
             const r = countAmapReqs();
             if (r === 0) reportMapDiag("E7:NO_TILE_REQ");
