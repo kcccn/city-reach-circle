@@ -46,7 +46,8 @@
     }
     .amap-logo, .amap-copyright { bottom: 6px !important; z-index: 6 !important; }
     #darkBasemapFilter { display: none; }
-    #map.amap-raster-dark .amap-layers {
+    #map.amap-raster-dark .amap-layer:not(#glOverlay),
+    #map.amap-raster-dark .amap-layers > :not(#glOverlay):not(.amap-markers):not(.amap-overlays) {
       filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.62) contrast(1.12) saturate(1.45);
       -webkit-filter: grayscale(0.85) invert(1) sepia(0.35) hue-rotate(185deg) brightness(0.62) contrast(1.12) saturate(1.45);
     }
@@ -3847,17 +3848,21 @@
 
       map.on("complete", async () => {
         try { map.setMapStyle("amap://styles/darkblue"); } catch {}
+        const findBasemapCanvas = () =>
+          document.querySelector("#map canvas.amap-layer, #map .amap-layers canvas:not(#glOverlay)");
         const nonWebgl = Boolean(window.AMap && AMap.Browser && AMap.Browser.webgl === false);
-        const basemapCanvas = document.querySelector("#map .amap-layers canvas");
-        if (nonWebgl || !basemapCanvas) {
+        if (nonWebgl) {
           activateRasterFallback(false);
         } else {
-          basemapCanvas.addEventListener("webglcontextlost", () => activateRasterFallback(true), { once: true });
+          const basemapCanvas = findBasemapCanvas();
+          if (basemapCanvas) {
+            basemapCanvas.addEventListener("webglcontextlost", () => activateRasterFallback(true), { once: true });
+          }
           setTimeout(() => {
-            const c = document.querySelector("#map .amap-layers canvas");
+            const c = findBasemapCanvas();
             if (!c || c.width === 0 || c.height === 0) {
               try { map.resize(); } catch {}
-              const cAfter = document.querySelector("#map .amap-layers canvas");
+              const cAfter = findBasemapCanvas();
               if (!cAfter || cAfter.width === 0 || cAfter.height === 0) {
                 activateRasterFallback(true);
               }
